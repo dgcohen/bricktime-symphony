@@ -1,0 +1,171 @@
+/* Archivo is a VARIABLE FONT: one file holds every weight and every width from
+   narrow (62%) to wide (125%), and anything in between. */
+@font-face {
+  font-family: 'Archivo';
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --text: #2b2b30;
+  --quiet: #5f5f68;
+  --line: #c6c6c8;
+  --page: #ececea;
+  --panel: #f7f7f6;
+  /* Both set by view.js from the settings. */
+  --cell: 1px;
+  --dots: 10%;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  /* One square dot per tile. The gradient sweeps clockwise round the point
+     (cell, cell); its last quarter turn is the tile's top-left corner. */
+  background: conic-gradient(at var(--cell) var(--cell), transparent 75%,
+    color-mix(in srgb, var(--text) var(--dots), transparent) 0)
+    0 0 / calc(var(--cell) * 2) calc(var(--cell) * 2) var(--page);
+  color: var(--text);
+  font: 500 16px/1.4 'Archivo', system-ui, sans-serif;
+}
+
+button, select { font: inherit; color: inherit; cursor: pointer; }
+h2, h3, p { margin: 0; }
+svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 8px 2px 16px;
+  white-space: nowrap;
+  color: var(--quiet);
+}
+.hud b { font-weight: 650; color: var(--text); font-variant-numeric: tabular-nums; }
+#multiplier { padding: 1px 7px; border-radius: 6px; background: var(--text); color: #fff; }
+.scores, .where { display: flex; align-items: center; gap: 16px; }
+.balls { display: flex; gap: 5px; }
+.balls i { width: 9px; height: 9px; border-radius: 50%; background: var(--text); }
+.buttons { display: flex; justify-content: flex-end; }
+.hud button, .panel header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+.hud button:hover, .panel header button:hover { background: #0000000f; color: var(--text); }
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Multiply only ever darkens, so the page's fine dots show through the city. */
+#city { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; mix-blend-mode: multiply; box-shadow: none; }
+
+/* Lettering lies UNDER the see-through canvas, so it can be huge and still never
+   hide the ball, the paddle or the bricks. */
+.lettering { position: absolute; overflow: hidden; pointer-events: none; }
+.lettering > * { position: absolute; }
+.lettering .pop { font-weight: 800; white-space: nowrap; translate: -50% 50%; }
+.lettering .times { font-weight: 800; line-height: 1; white-space: nowrap; translate: 0 50%; }
+.lettering .bonus { left: 0; right: 0; text-align: center; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.message .stretch { position: relative; }
+.lettering .beams { inset: 0; }
+.stretch span { position: absolute; left: 0; bottom: 0; line-height: 0.686; font-weight: 800; transform-origin: 0 100%; white-space: pre; }
+canvas { position: relative; display: block; box-shadow: 0 0 0 1px var(--line); }
+.stage.playing { cursor: none; }
+.stage.waiting::after {
+  content: 'Click, tap or press Space';
+  position: absolute;
+  bottom: 24%;
+  pointer-events: none;
+}
+
+.message {
+  position: absolute;
+  inset: auto 0 12%; /* below the bricks */
+  margin-inline: auto;
+  width: min(100% - 24px, 460px);
+  height: fit-content;
+  max-height: 88%;
+  overflow: auto;
+  padding: 24px;
+  text-align: center;
+  background: color-mix(in srgb, var(--page) 92%, transparent);
+  border-radius: 12px;
+}
+.message h2 { height: clamp(44px, 9vw, 64px); }
+.message p { margin: 8px 0 20px; color: var(--quiet); text-wrap: balance; }
+.levels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 16px; }
+.message button {
+  min-height: 44px;
+  padding: 0 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+}
+.message button:hover { background: #dfdfdd; }
+.message .levels button { padding: 0; }
+.message .default { background: var(--text); color: #fff; font-weight: 650; }
+.message .default:hover { background: #46464d; }
+.message .second { margin-left: 10px; }
+
+.panel {
+  width: min(340px, 100%);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 8px 0 0;
+  overflow: hidden;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+/* The options scroll, not the panel: the close button stays in view, and Chrome
+   can drop the canvas behind a full-width dialog that is itself a scroller. */
+.panel[open] { display: flex; flex-direction: column; }
+#options { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 24px; }
+/* No dimming: you can watch the bricks change while you adjust them. */
+.panel::backdrop { background: none; }
+.panel header { display: flex; justify-content: space-between; align-items: center; padding: 0 10px 0 20px; }
+.panel h2 { font-size: 20px; }
+.panel h3 { margin: 18px 0 6px; font-size: 14px; font-weight: 600; color: var(--quiet); }
+.panel label { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 44px; }
+.slider { padding: 4px 0; }
+.slider output { color: var(--quiet); font-variant-numeric: tabular-nums; }
+.slider input { grid-column: 1 / -1; width: 100%; height: 26px; margin: 0; accent-color: #55555e; }
+.choice select { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.switch input { width: 22px; height: 22px; accent-color: #55555e; }
+#reset { width: 100%; min-height: 44px; margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; background: none; }
+
+@media (max-width: 620px) {
+  .hud { grid-template-columns: auto 1fr auto; padding-left: 12px; font-size: 15px; }
+  .hud button { width: 40px; }
+  .best { display: none; }
+  .where { justify-content: center; gap: 8px; min-width: 0; }
+  #level { overflow: hidden; text-overflow: ellipsis; }
+  .message { padding: 16px; }
+  /* Settings become a bottom sheet, leaving the bricks in view above it. */
+  .panel { width: 100%; max-width: none; height: 55dvh; margin: auto 0 0; border: 0; border-top: 1px solid var(--line); }
+}
