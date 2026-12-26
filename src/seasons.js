@@ -1,7 +1,7 @@
 // THE ? BRICKS: one pattern in two colours for each season.
 //
 // The patterns themselves are arithmetic, drawn by the fragment shader in
-// shapes.js on a grid of square cells seven rows tall. Only the colours are here.
+// shapes.js on a tight grid of square cells. Only the colours are here.
 import { SEASONS } from './config.js';
 import { oklch } from './math.js';
 

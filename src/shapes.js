@@ -104,8 +104,8 @@ const fragmentShader = /* glsl */ `
 #if LOOK == 3
   /**
    * THE FOUR SEASONS, drawn by arithmetic on a grid of square cells. x counts
-   * from the middle of the brick, so both ends match however wide it is, and y
-   * from the top. Each returns 1 where the second colour goes.
+   * from the middle of the brick, and y
+   * downwards. Each returns 1 where the second colour goes.
    */
   float seasonBit(float which, vec2 p) {
     if (which < 0.5) {
@@ -157,11 +157,11 @@ const fragmentShader = /* glsl */ `
     color = mix(vFill, vShade, step(tile(cell, DITHER_ROW), shine));
 
 #elif LOOK == 3
-    // A ? BRICK. Cells are square: as many across as fit beside the seven down.
-    vec2 unit = vLocal / vHalf * 0.5 + 0.5; // 0..1 across the brick
-    float cols = max(6.0, floor(vHalf.x / vHalf.y * 7.0 + 0.5));
-    vec2 p = floor(vec2(unit.x * cols - cols * 0.5, (1.0 - unit.y) * 7.0));
-    color = mix(vFill, vShade, seasonBit(vTrait, p));
+    // A ? BRICK. A tight weave, about fourteen cells down. fwidth() is the world
+    // units one pixel covers, so a cell is a whole number of pixels and stays crisp.
+    float side = max(1.0, floor(vHalf.y * 2.0 / fwidth(vLocal.y) / 14.0 + 0.5));
+    vec2 p = floor((gl_FragCoord.xy - vOrigin) / side);
+    color = mix(vFill, vShade, seasonBit(vTrait, vec2(p.x, -p.y)));
 
 #else
     // The fill is solid; only the dots are tinted, part of the way towards ink.
