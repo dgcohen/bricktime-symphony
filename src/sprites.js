@@ -9,7 +9,7 @@
 //   p petal   q petal shadow      f flower middle
 //   v ghost    x ghost shadow
 //   a sun     c sunbeam          u bluebird  i its wing and tuft  y its beak too
-//   m coconut t its hairs        j coconut flesh, and the whites of its eyes
+//   e husk    h its dark fibre     j coconut flesh, and the whites of its eyes
 //
 // The smallest of each family is a round smiley in that family's colours.
 // Outlines are added by the code, so leave them out.
@@ -321,40 +321,39 @@ const suns = [
   ],
 ];
 
-// Hairy, with a face where a coconut has its three dark spots. The bigger ones are cut
-// open at the top and have a straw.
-// Startled: a round husk flecked with dark fibre, wide googly eyes and a small
-// round mouth, caught mid "oh!".
+// Startled: a round husk, flecked with dark fibre in the scatter the cookie
+// visitor wore before it was removed, with wide googly eyes and a small round
+// mouth, caught mid "oh!".
 const coconuts = [
   [
-    '..eheee..',
-    '.eeeeeee.',
+    '..eeeee..',
+    '.eeehhee.',
     'ekkeeekke',
     'ekkeeekke',
-    'eeeeeeeee',
+    'eheeeeehe',
     'eeekkkeee',
     '.eekkkee.',
-    '.eeeeeee.',
+    '.eheeeee.',
     '..eehhe..',
   ],
   [
     '....eeee....',
-    '..ehheeehe..',
-    '.eeeeeeeeee.',
+    '..eeeeeehe..',
+    '.ehheeeeeee.',
     '.ejjjeejjje.',
     'eejkjeejkjee',
     'eejjjeejjjee',
-    'eeeeeeeeeeee',
-    'eeeeekkeeeee',
-    '.eeeekkeeee.',
-    '.eheeeeehee.',
+    'ehheeeeeeeee',
+    'ehheekkeeeee',
+    '.eeeekkehhe.',
+    '.eeehheehhe.',
     '..eehheeee..',
     '....eeee....',
   ],
   [
     '.....eeeeee.....',
-    '...eehheeeeee...',
-    '..eeeeeeeeeeee..',
+    '...ehheeeeeee...',
+    '..eehheeeeeeee..',
     '.eeeeeeeeeeeeee.',
     '.eeeeeehheeeeee.',
     'eejjjjeeeejjjjee',
@@ -362,10 +361,10 @@ const coconuts = [
     'eejkkjeeeejkkjee',
     'eejjjjeeeejjjjee',
     'heeeeeeeeeeeeeeh',
-    'eeeeeeekkeeeeeee',
-    '.eeeeeekkeeeeee.',
-    '.eeeeeekkeeeeee.',
-    '..ehheeeeeeeee..',
+    'eeeeeeekkeehheee',
+    '.eehheekkeeeeee.',
+    '.eehheekkehheee.',
+    '..eeeeeeeehhee..',
     '...eeeeeehhee...',
     '.....eeeeee.....',
   ],
