@@ -1,7 +1,7 @@
 // Draw your own levels! Each string is a row, each character is one brick.
 //
 //   r o y g c b p k   red, orange, yellow, green, cyan, blue, purple, pink.
-//                     One hit. The colours turn a little further in each level.
+//                     One hit. Each level mixes its own eight: see THEMES in colors.js.
 //   #                 stone, two hits
 //   @                 hard stone, three hits
 //   X                 metal, never breaks and is not needed to finish
@@ -11,8 +11,9 @@
 // All rows of a level must be equally long, from 8 to 16 bricks; the bricks
 // stretch to fill the board. Keep to 11 rows or fewer so the ball has room.
 //
-// The patterns below each follow one geometric idea, noted above it. x and y are
-// measured from the middle of the wall.
+// The walls below come in rounds of three.
+// The middle one is a picture, the others follow one geometric idea, noted above
+// them. x and y are measured from the middle of the wall.
 
 export const LEVELS = [
   { // distance |x| + |y| makes diamonds
@@ -29,6 +30,22 @@ export const LEVELS = [
       '*.p*c..c*p.*',
       'or.pbccbp.ro',
       '.o*.p**p.*o.',
+    ],
+  },
+  { // a picture: a heart
+    name: 'Sweetheart',
+    rows: [
+      '..kkk...kkk..',
+      '.kprrk.krrpk.',
+      'kprrrrkrrrrpk',
+      'kpr*rrrrr*rpk',
+      'kprr*rrr*rrpk',
+      '.kprr*r*rrpk.',
+      'y.kpr*o*rpk.y',
+      '*y.kpr*rpk.y*',
+      'b*y.kprpk.y*b',
+      'cb*y.kpk.y*bc',
+      '*cb*y.k.y*bc*',
     ],
   },
   { // two checkerboards of different sizes
@@ -63,6 +80,22 @@ export const LEVELS = [
       'p*...cc...*y',
     ],
   },
+  { // a picture: a visitor from an old arcade
+    name: 'Invader',
+    rows: [
+      '..g.......g..',
+      '*..g.....g..*',
+      '..ggggggggg..',
+      '.gg**ggg**gg.',
+      'ggg**ggg**ggg',
+      'ggggggggggggg',
+      'g.gcccccccg.g',
+      'g.g*.....*g.g',
+      '...pp...pp...',
+      '*o...*.*...o*',
+      'ro.r.oro.r.or',
+    ],
+  },
   { // cells that shift by half in every other column
     name: 'Honeycomb',
     rows: [
@@ -95,6 +128,22 @@ export const LEVELS = [
       'kpp.b.ppkpp.',
     ],
   },
+  { // a picture: wings either side of a golden body
+    name: 'Butterfly',
+    rows: [
+      '.pp..k.k..pp.',
+      'pkkp..y..pkkp',
+      'pk*kp.y.pk*kp',
+      'pkokkpypkkokp',
+      '.pk*okyko*kp.',
+      '..ppkkykkpp..',
+      '..cbb*y*bbc..',
+      '.cb*bbybb*bc.',
+      '.cbyb.y.bybc.',
+      '*.cbb...bbc.*',
+      '*g.cc.*.cc.g*',
+    ],
+  },
   { // filled where the binary digits of x and y never overlap
     name: 'Fractal',
     rows: [
@@ -125,6 +174,22 @@ export const LEVELS = [
       'b.@o*oo@oo.b',
       '*..........b',
       'X###....###X',
+    ],
+  },
+  { // a picture: a toadstool in the grass
+    name: 'Toadstool',
+    rows: [
+      '....rrrrr....',
+      '..rrr*y*rrr..',
+      '.ryyrr*rryyr.',
+      '.r**rrrrr**r.',
+      'rryyrr*rryyrr',
+      'rrrrr*y*rrrrr',
+      '.oo#ooooo#oo.',
+      '...o#ooo#o...',
+      '...ooo*ooo...',
+      'g...ooooo...g',
+      'gg*g*ggg*g*gg',
     ],
   },
   { // x squared plus y squared, modulo 7

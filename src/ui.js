@@ -1,5 +1,5 @@
 // Everything around the drawing: status line, option sliders, dialogs.
-import { CHOICES, SLIDERS, defaultSettings } from './config.js';
+import { CHOICES, SLIDERS, TOUCH, defaultSettings } from './config.js';
 import { StretchWord } from './lettering.js';
 import { LEVELS } from './levels.js';
 
@@ -22,17 +22,23 @@ const store = {
   },
 };
 
+const touch = () => matchMedia('(pointer: coarse)').matches;
+/** Where a new player begins, and what Reset goes back to. */
+const startingSettings = () => ({ ...defaultSettings(), ...(touch() && TOUCH) });
+
+// Every setting is saved at once, touched or not. One still at a starting value of the
+// past was never chosen, so it moves along to the new one; the rest are kept.
+const PAST = { palette: ['neutral'] };
+const PAST_TOUCH = { ...PAST, paddleW: [120, 90], paddleH: [10], ballR: [8, 6] };
+
 export function loadSettings() {
-  const settings = defaultSettings();
-  // A finger is blunter than a mouse, and a phone is a smaller piece of glass, so
-  // the same world units land on fewer screen pixels. Touch players start with a
-  // wider paddle and a bigger ball. Both are sliders: this is only where they begin,
-  // and anything already saved below wins.
-  if (matchMedia('(pointer: coarse)').matches) {
-    settings.paddleW = 120;
-    settings.ballR = 8;
+  const settings = startingSettings();
+  let saved = store.get('settings.v4');
+  if (!saved && (saved = store.get('settings.v3'))) {
+    for (const [key, past] of Object.entries(touch() ? PAST_TOUCH : PAST)) {
+      if (past.includes(saved[key])) delete saved[key];
+    }
   }
-  let saved = store.get('settings.v3');
   if (!saved) {
     // Saved before the fine-dot texture: keep everything else, take the new texture.
     const { texture, textureStrength, textureSize, backdrop, ...rest } = 
@@ -90,7 +96,7 @@ export function buildSettings(settings, { onOpen, onClose, onSound }) {
   };
   const set = (changes) => {
     Object.assign(settings, changes);
-    store.set('settings.v3', settings);
+    store.set('settings.v4', settings);
     show();
   };
 
@@ -101,7 +107,7 @@ export function buildSettings(settings, { onOpen, onClose, onSound }) {
   });
   form.addEventListener('submit', (e) => e.preventDefault());
   $('reset').onclick = () => {
-    set(defaultSettings());
+    set(startingSettings());
     onSound();
   };
   $('close').onclick = () => dialog.close();

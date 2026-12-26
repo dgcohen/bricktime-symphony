@@ -41,6 +41,38 @@ const PALETTES = {
   pastel: (u) => [0.84, 0.095, 20 + 360 * u],
 };
 
+/**
+ * KALEIDOSCOPE: eight picked colours for every level, in the order of the letters, as
+ * a pixel artist would mix a palette. Bricks of one letter share their colour exactly,
+ * so a picture stays readable; the patterns inside them are in shapes.js.
+ */
+const THEMES = [
+  'ff004d ffa300 ffec27 00d95a 29adff 3f51d8 8a4fff ff77a8', // arcade
+  'e01e4f ff7f51 ffc75f 6bd4a0 5ec8e5 5465c9 a23e9c ff6fa3', // valentine
+  'ff5d5d ff9f1c ffe156 1fbf9f 5ce1e6 1f7fa8 9b5de5 f15bb5', // reef
+  'e5383b ff7b00 ffd000 9ddb5f 3fbfa5 3a5ba0 7b2cbf f72585', // sunset
+  'ff206e fb8b24 fbf236 41e86b 0cd8d8 3a66ff a64dff ff5cd6', // neon
+  'd1495b f08a24 ffd23f 7fb84f 00a6a6 30638e 8e5aa8 f49cbb', // honey
+  'ff3864 ff9e00 f9ea5a 2de2a6 2dc8f2 3d5afe 9d4edd ff6ec7', // laser
+  'ee4266 ff8c42 ffd23f 3bceac 4cc9f0 4361ee 8b3fd9 f72585', // butterfly house
+  'e4572e f4a261 f2cc5c 57a773 2ab5a5 2f6690 8a4f9e ef5675', // jungle
+  'c1121f f3722c f9c74f 43aa8b 48cae4 277da1 7b4fa6 ff70a6', // gems
+  'e63946 ffb26b ffe8a3 70c15a 7fd6e8 457b9d 9a6fb0 ffa6c9', // storybook
+  'ff595e ff924c ffca3a 8ac926 36c9c6 1982c4 7a4fb3 ff85c0', // carnival
+].map((line) => line.split(' ').map(hex));
+
+/** '#rrggbb' without the '#', to linear light: undo the sRGB curve of the screen. */
+function hex(code) {
+  return [0, 2, 4].map((k) => {
+    const v = parseInt(code.slice(k, k + 2), 16) / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+}
+
+/** The second colour in a brick's pattern: two places on, always a clear contrast. */
+export const accentColor = ({ kind, level }) => themeColor(level, WHEEL.indexOf(kind) + 2);
+const themeColor = (level, letter) => THEMES[level % THEMES.length][letter % WHEEL.length];
+
 export const WHITE = [1, 1, 1];
 export const BLACK = [0, 0, 0]; // paddle and ball, the darkest things on the page
 export const INK = oklch(0.3, 0.012, 280); // dots, borders, cracks
@@ -64,6 +96,7 @@ export const STEEL = { low: oklch(0.5, 0.012, 245), high: oklch(0.78, 0.012, 245
 export function brickColor({ kind, row, col, across, level = 0 }, palette) {
   if (SPECIAL[kind]) return SPECIAL[kind];
   const letter = WHEEL.indexOf(kind);
+  if (palette === 'kaleido') return themeColor(level, letter);
   const u = ((letter + 0.35 * across) / WHEEL.length + scatter(level)) % 1;
   return oklch(...PALETTES[palette](u, row * 16 + col + 1, letter));
 }

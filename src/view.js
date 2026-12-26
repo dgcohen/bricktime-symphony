@@ -3,10 +3,10 @@
 
 import { OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { BRICK, POWER, worldFor } from './config.js';
-import { BLACK, INK, STEEL, WHITE, brickColor } from './colors.js';
+import { BLACK, INK, STEEL, WHITE, accentColor, brickColor } from './colors.js';
 import { TAU, decay, golden, lerp, mix, oklch, smoothstep } from './math.js';
 import { TRICKLE, crackReach, crackWidth, planCracks } from './cracks.js';
-import { Batch, LavaBall, Marks } from './shapes.js';
+import { Batch, LavaBall, MOSAICS, Marks } from './shapes.js';
 import { MOTIF_SHARE, seasonColors } from './seasons.js';
 import { spriteFor } from './sprites.js';
 
@@ -22,10 +22,10 @@ const HEAD = 26; // size of a character in the stack
 const DROP = 0.2; // seconds a new one takes to land
 const STEP = 22; // from one to the next: a little less, so that they touch
 
-// THE ? BRICKS SHIVER now and then, each waiting out its own share of a long
-// cycle before taking its turn. |sin| rises and falls like a ball, with a
-// flat-footed moment at the bottom of every hop.
-const BOUNCE = { height: 1.8, rate: 2.5, period: 7, burst: 1.2 }; // units, hops/second, seconds
+// THE ? BRICKS BUZZ now and then, like a phone on a table. Each has a cycle of its own
+// length and starts it at its own time, so neighbours never fall into step.
+const BUZZ = { reach: 1.7, rate: 14, period: 2.6, spread: 1.8, burst: 0.45 }; // units, shakes/second, seconds
+
 
 export const INTRO = 2.6; // seconds the headline stays
 
@@ -72,6 +72,7 @@ export class View {
     this.stone = new Batch(this.scene, 'box', 200, 0, 'stone');
     this.metal = new Batch(this.scene, 'box', 200, 1, 'metal');
     this.seasons = new Batch(this.scene, 'box', 200, 2, 'season');
+    this.mosaic = new Batch(this.scene, 'box', 200, 2, 'mosaic');
     this.boxes = new Batch(this.scene, 'box', 12000, 3);
     this.marks = new Marks(this.scene, 160, 4);
     this.pixels = new Batch(this.scene, 'box', 16000, 5); // the visitors, strip by strip
@@ -483,7 +484,7 @@ export class View {
     const { paddleW, paddleH, texture, textureStrength, textureSize, backdrop, palette, visitors } = game.settings;
     this.palette = palette;
     this.visitors = visitors;
-    const batches = [this.stone, this.metal, this.seasons, this.boxes,
+    const batches = [this.stone, this.metal, this.seasons, this.mosaic, this.boxes,
       this.dustBatch, this.fireBatch, this.pixels, this.paddle, this.balls];
     // A whole number of pixels per texture cell keeps every cell the same size.
     const cell = Math.max(1, Math.round((textureSize * this.unit) / 2));
@@ -499,7 +500,7 @@ export class View {
     }
 
     const { width, height } = this.canvas;
-    for (const batch of batches) batch.begin(width, height, texture, cell, this.time);
+    for (const batch of batches) batch.begin(width, height, texture, cell, this.time, textureStrength / 100);
     this.marks.begin(this.solid);
 
     // One rule for every surface. The fill is solid; only the dots
@@ -524,15 +525,17 @@ export class View {
       (Math.round((start + length + half) * per) - before) / per,
     ];
 
-    // |sin| rises and falls like a ball and sits flat for a moment at the bottom.
-    // golden() spreads the seeds evenly over the cycle, so no two bricks take
-    // their turn together and the wall is never still for long.
-    const bounce = (seed) => {
-      const t = ((this.time / BOUNCE.period + golden(seed)) % 1) * BOUNCE.period;
-      if (t > BOUNCE.burst) return 0; // resting until its turn comes round again
-      // Three quick hops, smallest at each end, so it eases in and settles again.
-      return Math.abs(Math.sin(t * Math.PI * BOUNCE.rate)) * BOUNCE.height * Math.sin((t / BOUNCE.burst) * Math.PI);
+    // golden() spreads the seeds evenly, once over the lengths and once over the
+    // starting times, so the turns are scattered all over the wall and never line up.
+    const buzz = (seed) => {
+      const period = BUZZ.period + BUZZ.spread * golden(seed * 3);
+      const t = ((this.time / period + golden(seed)) % 1) * period;
+      if (t > BUZZ.burst) return 0; // resting until its turn comes round again
+      // It swells and dies away within the burst.
+      return Math.sin(t * TAU * BUZZ.rate) * BUZZ.reach * Math.sin((t / BUZZ.burst) * Math.PI);
     };
+    // Mosaic patterns are measured from the middle of the wall.
+    const middle = { x: game.world.w / 2, y: game.wallTop - (game.rows * game.pitchY) / 2 };
 
     const { party } = this;
     this.hot = game.super ? Math.min(1, game.super.left / 1.5) : 0;
@@ -543,10 +546,12 @@ export class View {
 
     const drawSprite = (sprite, x, y, width, alpha = 1) => {
       const pixel = width / sprite.across;
+      // A touch larger than its place, so no light shows between the rows. See-through
+      // ones must not overlap, or the seams would show twice as dark.
+      const extra = alpha < 1 ? 0 : 0.06;
       for (const s of sprite.strips) {
-        // A touch larger than its place, so no light shows between the rows.
         this.pixels.add({
-          x: x + s.x * pixel, y: y + s.y * pixel, w: (s.n + 0.06) * pixel, h: 1.06 * pixel,
+          x: x + s.x * pixel, y: y + s.y * pixel, w: (s.n + extra) * pixel, h: (1 + extra) * pixel,
           origin: { x, y }, ...paint(s.color), line: 0, alpha,
         });
       }
@@ -572,11 +577,11 @@ export class View {
         continue;
       }
       // A ? BRICK is one shape: the shader draws its season's pattern inside, and
-      // it hops on the spot. Snap the hop to whole pixels, as span() does for the
+      // it shakes on the spot. Snap that to whole pixels, as span() does for the
       // edges, or the top and bottom would blur as it moves.
       if (b.kind === '*') {
         const [back, motif] = seasonColors(b.season);
-        if (!this.calm) lift += Math.round(bounce(b.row * 31 + b.col * 7 + 1) * perY) / perY;
+        if (!this.calm) lift += Math.round(buzz(b.row * 31 + b.col * 7 + 1) * perY) / perY;
         this.seasons.add({
           x,
           y: y + lift,
@@ -596,6 +601,22 @@ export class View {
       // tones. It needs more contrast than the fine dots do, or the dither has
       // nothing to spread out.
       const isStone = b.kind === '#' || b.kind === '@';
+      if (!isStone && palette === 'kaleido') {
+        this.mosaic.add({
+          x,
+          y: y + lift,
+          w: right - left,
+          h: high - low,
+          fill: color,
+          shade: mix(accentColor(b), color, wild),
+          border: mix(color, INK, 0.55),
+          line: 1,
+          seed: b.level % MOSAICS,
+          alpha: this.solid,
+          origin: middle,
+        });
+        continue;
+      }
       (isStone ? this.stone : this.boxes).add({
         x,
         y: y + lift,

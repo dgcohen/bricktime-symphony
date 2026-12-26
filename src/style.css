@@ -145,7 +145,7 @@ canvas { position: relative; display: block; box-shadow: 0 0 0 1px var(--line); 
 .message h2.stacked .serif { position: relative; height: clamp(24px, 5vw, 36px); filter: url('#grain'); }
 @media (prefers-reduced-motion: reduce) { .message h2.stacked .serif { filter: none; } }
 .message p { margin: 8px 0 20px; color: var(--quiet); text-wrap: balance; }
-.levels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 16px; }
+.levels { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 16px; }
 .message button {
   min-height: 44px;
   padding: 0 24px;
@@ -190,6 +190,12 @@ canvas { position: relative; display: block; box-shadow: 0 0 0 1px var(--line); 
 .switch input { width: 22px; height: 22px; accent-color: #55555e; }
 #reset { width: 100%; min-height: 44px; margin-top: 14px; border: 1px solid var(--line); border-radius: 8px; background: none; }
 
+/* A phone on its side: one row of levels, so that Play stays in sight. */
+@media (max-height: 480px) and (min-width: 621px) {
+  .message { width: min(100% - 24px, 640px); max-height: 94%; bottom: 3%; padding: 14px 20px; }
+  .message p { margin: 6px 0 12px; }
+  .levels { grid-template-columns: repeat(12, 1fr); margin-bottom: 12px; }
+}
 @media (max-width: 620px) {
   .hud { grid-template-columns: auto 1fr auto; padding-left: 12px; font-size: 15px; }
   .hud button { width: 40px; }

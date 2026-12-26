@@ -52,6 +52,7 @@ export class Game {
   /** Turn the rows of a level drawing into bricks. */
   build(rows) {
     this.cols = rows[0].length;
+    this.rows = rows.length;
     // DEALT, NOT ROLLED: shuffle the four seasons, deal them out, shuffle again. So no
     // wall is short of any season, as could happen with dice.
     let hand = [];
@@ -77,7 +78,7 @@ export class Game {
   /** Brick rectangles follow from row, column and the size of the world. */
   placeBricks() {
     const pitchX = this.world.w / this.cols;
-    const pitchY = BRICK.pitchY * this.tall;
+    const { pitchY } = this;
     for (const b of this.bricks) {
       b.x = b.col * pitchX + BRICK.gap / 2;
       b.y = this.wallTop - (b.row + 1) * pitchY;
@@ -89,6 +90,14 @@ export class Game {
   /** The board's height against the one the game was tuned on. */
   get tall() {
     return tallness(this.world);
+  }
+
+  /**
+   * From one row to the next. A little more than its share on a tall board, where the
+   * bricks are narrow and there is height to spare: that makes them chunkier.
+   */
+  get pitchY() {
+    return BRICK.pitchY * this.tall ** 1.25;
   }
 
   /** Where the first row of bricks begins, below the room left for the ball. */
@@ -167,7 +176,7 @@ export class Game {
   get speed() {
     // A tall window means a longer trip; the square root meets it half way.
     const tall = Math.sqrt(this.world.h / BASE);
-    return BALL_SPEED * tall * (1 + this.level * 0.04) * this.rally * this.settings.speed * this.boost;
+    return BALL_SPEED * tall * (1 + this.level * 0.03) * this.rally * this.settings.speed * this.boost;
   }
 
   get ballR() {

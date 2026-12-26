@@ -102,8 +102,8 @@ export const CHOICES = {
   },
   palette: {
     label: 'Colors',
-    value: 'neutral',
-    options: { neutral: 'Neutral mix', spectrum: 'Full spectrum', warm: 'Warm', cool: 'Cool', pastel: 'Pastel' },
+    value: 'kaleido',
+    options: { kaleido: 'Kaleidoscope', neutral: 'Neutral mix', spectrum: 'Full spectrum', warm: 'Warm', cool: 'Cool', pastel: 'Pastel' },
   },
   visitors: {
     label: 'Visitors',
@@ -136,3 +136,9 @@ export const defaultSettings = () => ({
   sound: true,
   beat: true,
 });
+
+/**
+ * A finger is blunter than a mouse, and a phone is a smaller piece of glass, so the
+ * same world units land on fewer screen pixels. Touch players start out chunkier.
+ */
+export const TOUCH = { paddleW: 140, paddleH: 16, ballR: 10 };

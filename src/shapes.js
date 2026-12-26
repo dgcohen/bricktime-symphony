@@ -19,7 +19,7 @@ const vertexShader = /* glsl */ `
   attribute vec2 iPos;
   attribute vec2 iOrigin;  // where the texture starts: the middle of the whole object
   attribute vec2 iSize;
-  attribute vec3 iStyle;   // x: rotation, y: a seed or a season, z: border width
+  attribute vec3 iStyle;   // x: rotation, y: a seed, a season or a pattern, z: border width
   attribute vec3 iFill;
   attribute vec3 iShade;   // second texture colour
   attribute vec3 iBorder;
@@ -36,7 +36,7 @@ const vertexShader = /* glsl */ `
   flat varying vec3 vShade;
   flat varying vec3 vBorder;
   flat varying float vAlpha;
-  flat varying float vTrait;  // a seed for stone, a season for ? bricks
+  flat varying float vTrait;  // a seed for stone, a season for ? bricks, a pattern for the mosaic
 
   void main() {
     // position.xy is on the unit outline; position.z numbers the corner, with
@@ -69,6 +69,7 @@ const fragmentShader = /* glsl */ `
   uniform int uPattern;
   uniform float uCell;     // width of one texture cell, in whole pixels
   uniform float uTime;     // seconds, for the shimmer on steel
+  uniform float uStrength; // of the texture, 0..1
   uniform vec2 uPixels;    // size of the drawing buffer
   varying vec2 vLocal;
   varying float vRadial;
@@ -126,6 +127,63 @@ const fragmentShader = /* glsl */ `
   }
 #endif
 
+#if LOOK == 5
+  /**
+   * THE KALEIDOSCOPE: twelve ways to shade a wall, one per level. q counts pixels
+   * from the MIDDLE OF THE WALL, and a = |q| folds it into four mirrored quarters, so
+   * a pattern runs on from brick to brick across the whole picture.
+   * Returns a tone: 0 the brick's own colour, 1 its second colour, 2 light, 3 dark.
+   */
+  int mosaic(int which, vec2 q) {
+    vec2 a = floor(abs(q));
+    float far = length(a);
+    if (which == 0) { // facets: |x| + |y| again
+      return int[4](2, 0, 1, 0)[int(mod(a.x + a.y, 16.0) / 4.0)];
+    }
+    if (which == 1) { // fish scales, every other row half a step along
+      float row = floor(a.y / 5.0);
+      float r = length(vec2(mod(a.x + 5.0 * mod(row, 2.0), 10.0) - 4.5, mod(a.y, 5.0)));
+      return r > 4.8 ? 3 : r > 3.4 ? 1 : r < 1.6 ? 2 : 0;
+    }
+    if (which == 2) { // plaid: where two bands cross it is lightest
+      return int(step(mod(a.x, 12.0), 4.0) + step(mod(a.y, 8.0), 2.0));
+    }
+    if (which == 3) { // rays that twist as they leave the middle
+      float turn = atan(a.y, a.x) * 12.0 + far * 0.12;
+      return int[4](0, 1, 0, 2)[int(mod(turn, 4.0))];
+    }
+    if (which == 4) { // x XOR y: squares within squares, straight out of the binary digits
+      return int[4](2, 0, 1, 0)[((int(a.x) ^ int(a.y)) & 15) / 4];
+    }
+    if (which == 5) { // little gems, set like a chessboard
+      vec2 at = mod(a, 6.0) - 2.5;
+      float d = abs(at.x) + abs(at.y);
+      bool odd = mod(floor(a.x / 6.0) + floor(a.y / 6.0), 2.0) > 0.5;
+      return d < 1.5 ? 2 : d < 3.5 ? (odd ? 1 : 3) : 0;
+    }
+    if (which == 6) { // zigzags
+      return int[4](1, 0, 2, 0)[int(mod(abs(mod(a.x, 16.0) - 8.0) + a.y, 12.0) / 3.0)];
+    }
+    if (which == 7) { // ripples from the middle
+      return int[4](0, 2, 0, 1)[int(mod(far, 14.0) / 3.5)];
+    }
+    if (which == 8) { // x AND y: a Sierpinski triangle, full of holes
+      int both = int(a.x) & int(a.y);
+      return (both & 15) == 0 ? 2 : (both & 3) == 0 ? 1 : 0;
+    }
+    if (which == 9) { // frames inside frames
+      return int[4](0, 1, 0, 3)[int(mod(max(a.x, a.y * 1.5), 16.0) / 4.0)];
+    }
+    if (which == 10) { // a sprinkle of round spots
+      vec2 at = mod(a + vec2(4.0 * mod(floor(a.y / 8.0), 2.0), 0.0), 8.0) - 3.5;
+      float r = length(at);
+      return r < 1.0 ? 1 : r < 2.6 ? 2 : 0;
+    }
+    // petals: rings whose radius swells and sinks round the circle
+    return int[4](1, 0, 2, 0)[int(mod(far + 5.0 * sin(atan(a.y, a.x) * 8.0) + 5.0, 16.0) / 4.0)];
+  }
+#endif
+
   void main() {
     // Which cell is this pixel in? "& 7" keeps the lowest three bits: the same as
     // mod 8, and it also works for negative numbers.
@@ -167,6 +225,23 @@ const fragmentShader = /* glsl */ `
     // FLAME: one soft puff. Many of them overlapping melt into a single fire.
     color = vFill;
 
+#elif LOOK == 5
+    // PIXEL ART. Its pixels are 2.5 world units, rounded to whole ones of the screen.
+    float unit = 1.0 / fwidth(vLocal.y);
+    float side = max(1.0, floor(unit * 2.5 + 0.5));
+    int tone = mosaic(int(vTrait), (gl_FragCoord.xy - vOrigin) / side);
+    vec3 light = mix(vFill, vec3(1.0), 0.42);
+    vec3 dark = mix(vFill, vBorder, 0.6);
+    color = tone == 0 ? vFill : tone == 1 ? mix(vFill, vShade, 0.8) : tone == 2 ? light : dark;
+    // A block lit from the top left, one pixel deep.
+    vec2 rim = (vHalf - abs(vLocal)) * unit / side;
+    if (min(rim.x, rim.y) < 1.3) {
+      bool lit = rim.x < rim.y ? vLocal.x < 0.0 : vLocal.y > 0.0;
+      color = mix(color, lit ? vec3(1.0) : vBorder, lit ? 0.5 : 0.7);
+    }
+    // The texture from the settings lies over it all.
+    color = mix(color, vBorder, step(0.5, tile(cell, uPattern)) * uStrength);
+
 #else
     // The fill is solid; only the dots are tinted, part of the way towards ink.
     color = mix(vFill, vShade, step(0.5, tile(cell, uPattern)));
@@ -196,8 +271,10 @@ const discOutline = (n) =>
   Array.from({ length: n }, (_, i) => [Math.cos((i / n) * TAU) / 2, Math.sin((i / n) * TAU) / 2]);
 
 const OUTLINES = { box: boxOutline, ball: discOutline(40) };
+/** How many patterns the mosaic has. */
+export const MOSAICS = 12;
 /** What the fragment shader paints inside the outline. */
-const LOOKS = { plain: 0, stone: 1, metal: 2, season: 3, flame: 4 };
+const LOOKS = { plain: 0, stone: 1, metal: 2, season: 3, flame: 4, mosaic: 5 };
 const LAYOUT = { iPos: 2, iOrigin: 2, iSize: 2, iStyle: 3, iFill: 3, iShade: 3, iBorder: 3, iAlpha: 1 };
 
 export class Batch {
@@ -236,6 +313,7 @@ export class Batch {
         uPattern: { value: 0 },
         uCell: { value: 1 },
         uTime: { value: 0 },
+        uStrength: { value: 0 },
       },
       transparent: true, // only dust uses it, but it keeps one drawing order
       depthTest: false, // flat artwork: later simply covers earlier
@@ -248,12 +326,13 @@ export class Batch {
   }
 
   /** The same texture and the same clock for every shape in the batch. */
-  begin(width, height, texture, cell, time) {
+  begin(width, height, texture, cell, time, strength = 0) {
     const u = this.material.uniforms;
     u.uPixels.value.set(width, height);
     u.uPattern.value = patternIndex(texture);
     u.uCell.value = cell;
     u.uTime.value = time;
+    u.uStrength.value = strength;
     this.count = 0;
   }
 

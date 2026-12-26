@@ -2,7 +2,7 @@
 
 **[Play it](https://dgcohen.github.io/bricktime/)**
 
-A full-window brick-and-paddle game on a light dotted background, in the spirit of classic Mac shareware: long thin bricks in dozens of muted tones, straight edges and one faint dot texture over everything. Behind it all, a new city every level, with two or three landmarks you might know hidden among the buildings, and now and then somewhere else entirely: Mars, or a salt marsh. Hit three of the same in a row for a power up, six for a super power up. Hit a brick from its end and the ball slices through, then rattles about inside the gap. Every brick marked **?** shows a season and hides one of its two visitors: a snowman or penguin in winter, a flower or egg in spring, a sun or coconut in summer, a pumpkin or ghost in fall. The ball always slices right through them, and they split into smaller ones; an egg cracks, then hatches. Any that drift off the side of the screen are gone for good.
+A full-window brick-and-paddle game on a light dotted background, in the spirit of classic Mac shareware: bricks shaded like pixel art, with a new palette, pattern and layout every level, straight edges and one faint dot texture over everything. Behind it all, a new city every level, with two or three landmarks you might know hidden among the buildings, and now and then somewhere else entirely: Mars, or a salt marsh. Hit three of the same in a row for a power up, six for a super power up. Hit a brick from its end and the ball slices through, then rattles about inside the gap. Every brick marked **?** shows a season and hides one of its two visitors: a snowman or penguin in winter, a flower or egg in spring, a sun or coconut in summer, a pumpkin or ghost in fall. The ball always slices right through them, and they split into smaller ones; an egg cracks, then hatches. Any that drift off the side of the screen are gone for good.
 
 Built with [three.js](https://threejs.org) and [Vite](https://vite.dev). Plain modern JavaScript, no framework.
 
@@ -63,6 +63,10 @@ The settings button (top right) opens a panel for brick colors, texture (style, 
 
 When the last brick breaks, the next level starts at once around the moving ball. If the ball is up among the bricks, it carries on to the ceiling, the new wall closes underneath, and it works its way down from the top. Every level has a new city behind it.
 
+## Colors and patterns
+
+*Kaleidoscope*, the default, gives each level its own eight colors (`THEMES` in `src/colors.js`) and its own pixel pattern, mirrored about the middle of the wall (`mosaic` in `src/shapes.js`). The other choices under *Colors* paint every level in one style: neutral, full spectrum, warm, cool or pastel.
+
 ## The stack and power ups
 
 Bricks marked **?** hide a visitor. The pattern on the brick tells you the season, so it is always one of two. The visitors you hit pile up on the right, as long as they are all of **the same family**. The higher the stack, the more it wobbles. A different one breaks it (oh no!) and starts a new one. Each is worth more the higher the stack.
@@ -108,7 +112,7 @@ Without you nothing happens: one low tone hangs in the air, quiet and perfectly 
 - **Slicing is not hitting.** When the ball goes straight through a brick or a character you hear a blade singing a random note of the level's scale, a different one each time, with no drums and no change of chord. Characters still sing.
 - **Every hit adds more percussion** on top of its own drum: shaker, hi-hat, block, tom or bell, one with the hit and, after a firm one, a softer answer.
 - **Every power up lifts everything** into another key, scale and chord: one to three places brighter on the circle of fifths. Music and sound effects move together and stay there until the next power up or the next level. (Levels with your own music keep their key.)
-- **Every level starts in its own key,** in Dorian: C, G, D, A, E, B, F♯ and C♯. Each is a fifth above the last, so only one note of the scale changes.
+- **Every level starts in its own key,** in Dorian: C, G, D, A, E, B, F♯, C♯, G♯, D♯, A♯ and F. Each is a fifth above the last, so only one note of the scale changes.
 - **Physical models.** Skins with tuned overtones, snare wires, thin metal plates, seeds in a shaker and plucked strings: `src/drums.js` and `src/synth.js`. The held tones are plain sine waves through resonant filters, and the bass is FM.
 
 The settings have a music volume and a switch for *Hits play drums and chords*. What each hit plays is in `src/conductor.js`, the keys in `src/harmony.js`.
@@ -127,7 +131,7 @@ Keys are written like `C dorian`, `Eb lydian`, `F# minor` or `Bb major` (also io
 
 MIDI channel 1 is bass, 2 pads, 3 melody, 4 arpeggio, 10 drums; other channels repeat 1 to 4. Tempo changes and velocity count, but the added drums keep to the first tempo. Pedal, pitch bend and program changes are ignored.
 
-`starters/` holds eight simple MIDI loops, each in its level's key, to open in a music program and build on. `npm run starters` writes back any that are missing.
+`starters/` holds twelve simple MIDI loops, each in its level's key, to open in a music program and build on. `npm run starters` writes back any that are missing.
 
 ## Where things are
 

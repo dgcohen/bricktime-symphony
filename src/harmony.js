@@ -25,9 +25,9 @@ const mod = (a, n) => ((a % n) + n) % n;
 /**
  * A KEY FOR EVERY LEVEL, round the CIRCLE OF FIFTHS
  * Going up a fifth is 7 semitones, and past 12 it starts over: root = 7 · level mod 12.
- * That gives C G D A E B F# C#. Each differs from the one before in a single note, so
- * a new level sounds new but not strange. 7 and 12 share no factor, so it would
- * take twelve levels to come back to C.
+ * That gives C G D A E B F# C# G# D# A# F. Each differs from the one before in a single note, so
+ * a new level sounds new but not strange. 7 and 12 share no factor, so all
+ * twelve levels differ before it comes back to C.
  */
 export const keyOf = (level) => ({ root: mod(7 * level, 12), mode: 'dorian' });
 

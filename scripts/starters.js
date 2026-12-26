@@ -1,9 +1,9 @@
-// STARTER PIECES: writes starters/level-1.mid to level-8.mid, simple loops to open in a
+// STARTER PIECES: writes starters/level-1.mid to level-12.mid, simple loops to open in a
 // music program and build on. The game does not play them until you copy one, or your
 // own version of it, to src/music.
 //
 //   npm run starters            writes only the files that are missing
-//   npm run starters -- --all   writes all eight again, over yours too
+//   npm run starters -- --all   writes all twelve again, over yours too
 //
 // Each is in Dorian, in the key of its level, as the sound effects are. They are written
 // in C and then moved.
@@ -32,9 +32,13 @@ export const LEVELS = [
   { tempo: 84, roots: [0, 2, 1, 3], pulses: 5 },
   { tempo: 120, roots: [0, 3, 0, 4], pulses: 11 },
   { tempo: 108, roots: [0, 2, 1, 4], pulses: 9 },
+  { tempo: 96, roots: [0, 4, 2, 1], pulses: 7 },
+  { tempo: 116, roots: [0, 1, 2, 4], pulses: 10 },
+  { tempo: 90, roots: [0, 3, 1, 4], pulses: 6 },
+  { tempo: 124, roots: [0, 2, 4, 1], pulses: 11 },
 ];
 
-const NAMES = ['C', 'G', 'D', 'A', 'E', 'B', 'F sharp', 'C sharp'];
+const NAMES = ['C', 'G', 'D', 'A', 'E', 'B', 'F sharp', 'C sharp', 'G sharp', 'D sharp', 'A sharp', 'F'];
 
 /** @param {number} seed the level, counted from 1 */
 export function compose({ tempo, roots, pulses }, seed) {

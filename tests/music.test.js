@@ -83,7 +83,7 @@ describe('finding files', () => {
 describe('keys', () => {
   it('gives every level its own Dorian, one note away from the last', () => {
     const roots = BOARDS.map((_, k) => keyOf(k).root);
-    expect(roots).toEqual([0, 7, 2, 9, 4, 11, 6, 1]);
+    expect(roots).toEqual([0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]);
     const notes = (k) => MODES.dorian.steps.map((s) => (s + roots[k]) % 12);
     for (let k = 1; k < roots.length; k++) {
       expect(keyOf(k).mode).toBe('dorian');
