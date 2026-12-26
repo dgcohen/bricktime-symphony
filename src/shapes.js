@@ -163,6 +163,10 @@ const fragmentShader = /* glsl */ `
     vec2 p = floor((gl_FragCoord.xy - vOrigin) / side);
     color = mix(vFill, vShade, seasonBit(vTrait, vec2(p.x, -p.y)));
 
+#elif LOOK == 4
+    // FLAME: one soft puff. Many of them overlapping melt into a single fire.
+    color = vFill;
+
 #else
     // The fill is solid; only the dots are tinted, part of the way towards ink.
     color = mix(vFill, vShade, step(0.5, tile(cell, uPattern)));
@@ -177,7 +181,11 @@ const fragmentShader = /* glsl */ `
     #endif
     if (edge < vBorderWidth) color = vBorder;
 
-    gl_FragColor = vec4(color, vAlpha);
+    float alpha = vAlpha;
+    #if LOOK == 4
+      alpha *= 1.0 - smoothstep(0.35, 1.0, vRadial);
+    #endif
+    gl_FragColor = vec4(color, alpha);
     #include <colorspace_fragment>
   }`;
 
@@ -189,7 +197,7 @@ const discOutline = (n) =>
 
 const OUTLINES = { box: boxOutline, ball: discOutline(40) };
 /** What the fragment shader paints inside the outline. */
-const LOOKS = { plain: 0, stone: 1, metal: 2, season: 3 };
+const LOOKS = { plain: 0, stone: 1, metal: 2, season: 3, flame: 4 };
 const LAYOUT = { iPos: 2, iOrigin: 2, iSize: 2, iStyle: 3, iFill: 3, iShade: 3, iBorder: 3, iAlpha: 1 };
 
 export class Batch {

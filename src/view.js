@@ -29,20 +29,23 @@ const BOUNCE = { height: 1.8, rate: 2.5, period: 7, burst: 1.2 }; // units, hops
 
 export const INTRO = 2.6; // seconds the headline stays
 
-// THE FIRE behind a powered ball, drawn in square cells like a 16-bit console game.
+// THE FIRE behind a powered ball: many soft puffs that melt into one flame.
 const FIRE = {
-  max: 3000, // cells alight at once
-  cell: 3, // side of one cell, in world units; everything snaps to this grid
-  every: 0.5, // world units of flight per flame in a super power up
-  life: 1.6, // seconds the longest flame burns, which sets the length of the trail
-  wave: 20, // how far the tail swings to each side
-  rise: 26, // units/second² that hot gas gains going up
+  max: 1500, // puffs alight at once
+  every: 0.4, // world units of flight per puff in a super power up
+  length: 12, // how far the flame reaches, in ball radii, whatever the speed
+  whip: 1.5, // how far it lashes to each side, in ball radii
 };
-// White hot, then yellow, orange, red and soot: how a flame cools.
+// White hot, then yellow, orange, red and dark red: how a flame cools.
 const HEAT = [
   oklch(0.97, 0.07, 100), oklch(0.88, 0.17, 92), oklch(0.77, 0.18, 65),
-  oklch(0.65, 0.22, 40), oklch(0.5, 0.18, 28), oklch(0.4, 0.05, 30),
+  oklch(0.65, 0.22, 40), oklch(0.5, 0.18, 28),
 ];
+/** The colour part of the way along, 0 white hot to 1 almost out. */
+const heatColor = (t) => {
+  const at = Math.min(0.999, t) * (HEAT.length - 1);
+  return mix(HEAT[Math.floor(at)], HEAT[Math.floor(at) + 1], at % 1);
+};
 
 export class View {
   constructor(canvas, calm = false) {
@@ -77,7 +80,7 @@ export class View {
     this.lava = new LavaBall(this.scene, 8);
 
     this.dustBatch = new Batch(this.scene, 'box', MAX_GRAINS, 4);
-    this.fireBatch = new Batch(this.scene, 'box', FIRE.max, 4); // over the bricks, under the visitors
+    this.fireBatch = new Batch(this.scene, 'ball', FIRE.max, 4, 'flame'); // over the bricks, under the visitors
     this.clear();
   }
 
@@ -312,7 +315,7 @@ export class View {
 
     for (const f of this.fire) {
       f.age += dt;
-      f.vy += (f.spark ? GRAVITY * 0.6 : FIRE.rise) * dt;
+      if (f.spark) f.vy += GRAVITY * dt;
       f.x += f.vx * dt;
       f.y += f.vy * dt;
     }
@@ -388,8 +391,8 @@ export class View {
   }
 
   /**
-   * Light new flames along the way the ball has come since the last frame. Going
-   * by distance, not by time, keeps the trail even at any speed or frame rate.
+   * Light new puffs along the way the ball has come since the last frame. Going
+   * by distance, not by time, keeps the flame even at any speed or frame rate.
    */
   feedFire({ ball, power, ballR }) {
     if (!power || this.calm) {
@@ -403,52 +406,52 @@ export class View {
     this.flown = { x: ball.x, y: ball.y, far: from.far + step };
     if (!step) return;
     const [ux, uy] = [dx / step, dy / step];
-    const count = step / (power === 'super' ? FIRE.every : FIRE.every * 2);
-    // The part of a flame left over is a matter of chance, so none get lost.
+    const burn = (FIRE.length * ballR) / Math.hypot(ball.vx, ball.vy); // seconds
+    const count = step / (power === 'super' ? FIRE.every : FIRE.every * 1.6);
+    // The part of a puff left over is a matter of chance, so none get lost.
     for (let k = Math.floor(count + Math.random()); k > 0 && this.fire.length < FIRE.max; k--) {
       const t = Math.random();
-      const side = (Math.random() + Math.random() - 1) * ballR; // mostly near the middle
-      const spark = Math.random() < 0.14;
-      const angle = Math.random() * TAU;
-      const speed = spark ? 50 + Math.random() * 130 : Math.random() * 32;
+      const spark = Math.random() < 0.08;
+      const side = Math.random() + Math.random() - 1; // -1..1, mostly near the middle
+      const kick = spark ? (Math.random() - 0.5) * 260 : 0;
       this.fire.push({
-        x: from.x + dx * t - uy * side,
-        y: from.y + dy * t + ux * side,
-        // Sparks fly off sideways and backwards; flames only drift apart.
-        vx: Math.cos(angle) * speed - (spark ? ux * 60 : 0),
-        vy: Math.sin(angle) * speed - (spark ? uy * 60 : 0),
-        nx: -uy, // the way the trail swings: square to the flight
+        x: from.x + dx * t,
+        y: from.y + dy * t,
+        vx: -uy * kick,
+        vy: ux * kick,
+        nx: -uy, // square to the flight: the way the flame lashes
         ny: ux,
         far: from.far + step * t,
+        side,
         spark,
-        // Fire is hottest in the middle: the edges start out part way cooled.
-        cool: spark ? 0 : (Math.abs(side) / ballR) * 0.45 + Math.random() * 0.12,
-        size: spark ? 1 : 1 + Math.random() * (ballR / FIRE.cell),
+        r: ballR,
+        size: spark ? 0.16 + Math.random() * 0.12 : 0.45 + Math.random() * 0.6,
         age: 0,
-        life: FIRE.life * (spark ? 0.3 + 0.5 * Math.random() : 0.35 + 0.65 * Math.random()),
+        // The middle burns longest, which draws the flame out to a point.
+        life: burn * (spark ? 0.8 + Math.random() : (1 - 0.6 * Math.abs(side)) * (0.45 + 0.55 * Math.random())),
       });
     }
   }
 
   /**
-   * A TRAVELLING WAVE, sin(k x - w t), swings the trail from side to side. It
-   * grows with age, so the fire leaves the ball straight and whips about at the tail.
+   * WILD BUT CONTAINED: three waves whose lengths share no common multiple add up
+   * to a lashing that never repeats, while the flame narrows towards its tip.
    */
   drawFire() {
-    const { cell, wave } = FIRE;
-    const snap = (v) => Math.round(v / cell) * cell;
+    const T = this.time;
+    const heat = (f) => Math.min(1, 0.12 + (f.age / f.life) * 0.8 + (f.spark ? 0 : Math.abs(f.side) * 0.5));
     // Coolest first, so that the hot core always shows through the redder edges.
-    const heat = (f) => Math.min(HEAT.length - 1, Math.floor((f.cool + (f.age / f.life) * (f.spark ? 0.7 : 1)) * HEAT.length));
     for (const f of [...this.fire].sort((a, b) => heat(b) - heat(a))) {
       const t = f.age / f.life;
-      const swing = f.spark ? 0 : Math.sin(f.far * 0.035 - this.time * 9) * wave * Math.min(1, f.age / 0.6);
-      const w = Math.max(1, Math.round(f.size * (1 - t * t))) * cell;
+      const lash = Math.sin(f.far * 0.043 - T * 17) * 0.5 + Math.sin(f.far * 0.101 + T * 23) * 0.3
+        + Math.sin(f.far * 0.23 - T * 41) * 0.2;
+      const off = f.spark ? 0 : (f.side * (1.1 - 0.7 * t) + lash * FIRE.whip * Math.sqrt(t)) * f.r;
       this.fireBatch.add({
-        x: snap(f.x + f.nx * swing),
-        y: snap(f.y + f.ny * swing),
-        w,
-        fill: HEAT[heat(f)],
-        alpha: t < 0.75 ? 1 : 0.5,
+        x: f.x + f.nx * off,
+        y: f.y + f.ny * off,
+        w: f.r * 2 * f.size * (f.spark ? 1 : 1 - 0.75 * t),
+        fill: heatColor(heat(f)),
+        alpha: 1 - smoothstep((t - 0.55) / 0.45),
       });
     }
   }
