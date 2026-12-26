@@ -11,7 +11,7 @@
 // All rows of a level must be equally long, from 8 to 16 bricks; the bricks
 // stretch to fill the board. Keep to 11 rows or fewer so the ball has room.
 //
-// The walls below come in rounds of three.
+// The walls below come in rounds of three with a boss after each (ROUND in config.js).
 // The middle one is a picture, the others follow one geometric idea, noted above
 // them. x and y are measured from the middle of the wall.
 

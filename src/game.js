@@ -3,9 +3,10 @@
 // and dust. That separation is what makes the game testable in Node.
 
 import {
-  BALL_SPEED, BASE, BRICK, LIVES, PADDLE_MAX_SPEED, PADDLE_Y, POWER, POWER_POINTS, POWER_RADIUS, tallness,
-  ROCK_POINTS, ROCK_RADIUS, ROCK_ZONE, familyOf, worldFor,
+  BALL_SPEED, BASE, BOSS, BRICK, LIVES, PADDLE_MAX_SPEED, PADDLE_Y, POWER, POWER_POINTS, POWER_RADIUS, tallness,
+  ROCK_POINTS, ROCK_RADIUS, ROCK_ZONE, ROUND, familyOf, worldFor,
 } from './config.js';
+import { bossFor } from './bosses.js';
 import { LEVELS } from './levels.js';
 import {
   TAU, clamp, decay, dot, fold, halfRadius, keepSteep, paddleBounce, reflect, rotate, setLength,
@@ -37,6 +38,7 @@ export class Game {
   /** `flying` keeps the ball and visitors going from the level before. */
   loadLevel(index, flying = false) {
     this.level = index;
+    this.boss = null;
     this.build(LEVELS[index].rows);
     this.finished = false;
     this.arriving = flying && this.insideWall;
@@ -119,6 +121,7 @@ export class Game {
     const sy = world.h / this.world.h;
     this.world = world;
     this.placeBricks();
+    if (this.boss) this.boss.x *= sx;
     for (const thing of [this.ball, ...this.rocks]) {
       thing.x *= sx;
       thing.y *= sy;
@@ -137,6 +140,11 @@ export class Game {
    */
   get insideWall() {
     const r = this.ballR;
+    if (this.boss) {
+      const { x, y, w, h } = this.bossBox;
+      return this.boss.age < BOSS.enter
+        || (Math.abs(this.ball.x - x) < w / 2 + r && Math.abs(this.ball.y - y) < h / 2 + r);
+    }
     const bottom = Math.min(...this.bricks.map((b) => b.y));
     return this.ball.y + r > bottom && this.ball.y - r < this.wallTop;
   }
@@ -201,6 +209,28 @@ export class Game {
     return total;
   }
 
+  /** What you are up against: the name of the level, or of the boss. */
+  get title() {
+    return this.boss ? bossFor(this.boss.round).name : LEVELS[this.level].name;
+  }
+
+  /** The middle of the boss, its size, and how large one pixel of it is. */
+  get bossBox() {
+    const rows = bossFor(this.boss.round).frames[0];
+    // The outline adds a pixel on every side.
+    const [across, down] = [rows[0].length + 2, rows.length + 2];
+    const pixel = Math.min((this.world.w * BOSS.wide) / across, (this.world.h * BOSS.high) / down);
+    return { x: this.boss.x, y: this.world.h * BOSS.middle, w: across * pixel, h: down * pixel, pixel };
+  }
+
+  /** The boxes the ball can hit, one for each run of pixels. */
+  get bossBody() {
+    const { x, y, pixel } = this.bossBox;
+    return bossFor(this.boss.round).bodies[BOSS.hits - this.boss.hits].map((b) => ({
+      x: x + b.x * pixel, y: y + b.y * pixel, w: b.w * pixel, h: b.h * pixel,
+    }));
+  }
+
   get bricksLeft() {
     return this.bricks.filter((b) => b.hits !== Infinity).length;
   }
@@ -245,7 +275,7 @@ export class Game {
       left -= t;
       if (hit) this.resolve(hit);
     }
-    if (this.finished) this.nextLevel();
+    if (this.finished) this.moveOn();
     if (this.arriving && !this.insideWall) this.arriving = false;
     if (this.state === 'play' && this.ball.y < -this.ballR * 2) this.loseBall();
   }
@@ -318,6 +348,7 @@ export class Game {
   drift(t) {
     const half = this.settings.paddleW / 2;
     this.paddle.x = clamp(this.paddle.x + this.paddle.vx * t, half, this.world.w - half);
+    if (this.boss) this.driftBoss(t);
     for (const rock of this.rocks) {
       rock.x += rock.vx * t;
       rock.y += rock.vy * t;
@@ -328,6 +359,17 @@ export class Game {
     }
     // Once the whole visitor is past the left or right edge, it is gone for good.
     this.rocks = this.rocks.filter((k) => k.x > -k.r && k.x < this.world.w + k.r);
+  }
+
+  driftBoss(t) {
+    const { boss } = this;
+    boss.age += t;
+    boss.hurt = Math.max(0, boss.hurt - t);
+    if (this.arriving) return;
+    const reach = this.bossBox.w / 2 + BOSS.room;
+    boss.x += boss.vx * t;
+    if (boss.x < reach) boss.vx = Math.abs(boss.vx);
+    if (boss.x > this.world.w - reach) boss.vx = -Math.abs(boss.vx);
   }
 
   /** The earliest thing the ball touches within `maxT` seconds, or null. */
@@ -351,6 +393,11 @@ export class Game {
     if (vy < 0) consider(sweepBox(x, y, vx - this.paddle.vx, vy, r, this.paddleBox, maxT), 'paddle');
 
     if (!this.arriving) for (const b of this.bricks) consider(sweepBox(x, y, vx, vy, r, b, maxT), 'brick', b);
+
+    // The boss moves, so again it is the relative velocity that counts.
+    if (this.boss && !this.arriving) {
+      for (const b of this.bossBody) consider(sweepBox(x, y, vx - this.boss.vx, vy, r, b, maxT), 'boss', this.boss);
+    }
 
     for (const k of this.rocks) {
       if (k.grace > 0) continue;
@@ -402,8 +449,12 @@ export class Game {
       return;
     }
 
-    let v = reflect(ball.vx, ball.vy, nx, ny);
+    // Reflect as the surface sees it: take its own velocity off, and put it back after.
+    const push = what === 'boss' ? ref.vx : 0;
+    let v = reflect(ball.vx - push, ball.vy, nx, ny);
+    v.x += push;
     if (what === 'brick') this.hitBrick(ref, speed);
+    else if (what === 'boss') this.hitBoss(speed);
     else {
       // i tells the walls apart: 0 left, 1 right, 2 ceiling, 3 floor.
       const i = ny > 0 ? 3 : ny ? 2 : nx > 0 ? 0 : 1;
@@ -448,13 +499,24 @@ export class Game {
     this.streak += 1;
     if (this.streak % 3 === 0) this.emit('streak', { count: this.streak, kind, x: at.x, sliced });
 
-    if (this.bricksLeft === 0) {
-      if (this.level + 1 < LEVELS.length) this.finished = true; // step() moves on
-      else {
-        this.state = 'won';
-        this.emit('won');
-      }
+    if (this.bricksLeft === 0) this.finished = true; // step() moves on
+  }
+
+  /** Three of these and it is gone. Just after one, the ball only clanks off. */
+  hitBoss(speed = this.speed) {
+    const { boss } = this;
+    const { x, y, w, h } = this.bossBox;
+    const at = { x, y, w, h, speed, round: boss.round, hit: { ...this.ball } };
+    if (boss.hurt > 0) return this.emit('steel', { ...at, i: 0, at: 0.5 });
+    const wound = BOSS.hits - boss.hits; // the drawing it had until now
+    boss.hits -= 1;
+    boss.hurt = BOSS.shield;
+    if (boss.hits === 0) {
+      this.finished = true; // step() moves on
+      return this.emit('felled', { ...at, wound, points: this.award(BOSS.points + BOSS.bonus) });
     }
+    boss.vx = Math.sign(boss.vx) * BOSS.drift[wound + 1];
+    this.emit('boss', { ...at, wound, points: this.award(BOSS.points) });
   }
 
   /**
@@ -526,9 +588,28 @@ export class Game {
     }
   }
 
-  nextLevel() {
-    this.loadLevel(this.level + 1, true);
-    this.emit('cleared', { name: LEVELS[this.level].name });
+  /** A boss after every third wall, then the next wall, until there are none left. */
+  moveOn() {
+    const next = this.level + 1;
+    if (!this.boss && next % ROUND === 0) this.summon(next / ROUND - 1);
+    else if (next < LEVELS.length) this.loadLevel(next, true);
+    else {
+      this.boss = null;
+      this.state = 'won';
+      this.emit('won');
+      return;
+    }
+    this.emit('cleared', { name: this.title });
+  }
+
+  /** The boss appears round the moving ball, as a new wall does: see `insideWall`. */
+  summon(round) {
+    this.bricks = []; // any metal left over
+    this.finished = false;
+    this.boss = {
+      round, hits: BOSS.hits, x: this.world.w / 2, vx: BOSS.drift[0] * (this.rng() < 0.5 ? -1 : 1), hurt: 0, age: 0,
+    };
+    this.arriving = true;
   }
 
   /**

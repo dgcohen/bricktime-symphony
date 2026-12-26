@@ -2,13 +2,14 @@
 // (except to tell it the shape of the window).
 
 import { OrthographicCamera, Scene, WebGLRenderer } from 'three';
-import { BRICK, POWER, worldFor } from './config.js';
+import { BOSS, BRICK, POWER, worldFor } from './config.js';
+import { BOSSES, bossFor } from './bosses.js';
 import { BLACK, INK, STEEL, WHITE, accentColor, brickColor } from './colors.js';
 import { TAU, decay, golden, lerp, mix, oklch, smoothstep } from './math.js';
 import { TRICKLE, crackReach, crackWidth, planCracks } from './cracks.js';
 import { Batch, LavaBall, MOSAICS, Marks } from './shapes.js';
 import { MOTIF_SHARE, seasonColors } from './seasons.js';
-import { spriteFor } from './sprites.js';
+import { prepare, spriteFor } from './sprites.js';
 
 const MAX_GRAINS = 8000;
 const GRAIN = 1.7; // side of one grain while it is still part of the block, in world units
@@ -26,6 +27,11 @@ const STEP = 22; // from one to the next: a little less, so that they touch
 // length and starts it at its own time, so neighbours never fall into step.
 const BUZZ = { reach: 1.7, rate: 14, period: 2.6, spread: 1.8, burst: 0.45 }; // units, shakes/second, seconds
 
+// Every drawing of every boss, ready to paint: PORTRAITS.get(boss)[hits taken].
+const PORTRAITS = new Map(BOSSES.map((boss) => {
+  const paint = Object.fromEntries(Object.entries(boss.paint).map(([letter, c]) => [letter, oklch(...c)]));
+  return [boss, boss.frames.map((rows) => prepare(rows, paint))];
+}));
 
 export const INTRO = 2.6; // seconds the headline stays
 
@@ -139,14 +145,17 @@ export class View {
   burst(event, share = 1) {
     const { type, x, y, w, h, hit } = event;
     const visitor = type === 'rock';
-    const sprite = visitor ? spriteFor(this.visitors, event.look, event.size) : null;
+    const boss = event.round !== undefined;
+    const sprite = boss ? PORTRAITS.get(bossFor(event.round))[event.wound]
+      : visitor ? spriteFor(this.visitors, event.look, event.size) : null;
     const base = sprite ? null : brickColor(event, this.palette);
     // A visitor reports one and a half times its radius, so its drawing is a
     // little wider than that; a brick is simply as wide as it looks.
     const wide = visitor ? (w / 1.5) * 2 : w;
     const high = visitor ? (w / 1.5) * 2 : h;
-    const cols = Math.max(1, Math.round(wide / GRAIN));
-    const rows = Math.max(1, Math.round(high / GRAIN));
+    const grain = boss ? w / 84 : GRAIN; // three to a pixel, or there would be far too many
+    const cols = Math.max(1, Math.round(wide / grain));
+    const rows = Math.max(1, Math.round(high / grain));
 
     const crowded = this.dust.length > 2500;
 
@@ -171,12 +180,13 @@ export class View {
       const px = x + dx;
       const py = y + dy;
       const far = Math.hypot(px - hit.x, py - hit.y);
-      const size = 0.7 + Math.random() ** 2; // mostly fine powder
+      const size = (0.7 + Math.random() ** 2) * (boss ? 1.6 : 1); // mostly fine powder
       const angle = Math.random() * TAU;
       const puff = 10 + 90 * Math.random() ** 2;
       this.dust.push({
         x: px,
         y: py,
+        grain,
         // A soft puff in every direction, and a breath of the ball's own motion.
         vx: Math.cos(angle) * puff + hit.vx * 0.07,
         vy: Math.sin(angle) * puff + hit.vy * 0.07,
@@ -190,6 +200,11 @@ export class View {
         fill: mix(tint, INK, Math.random() * 0.25), // the block's colour, unevenly lit
       });
     }
+  }
+
+  /** A boss loses a few chips, and at the end all of itself. */
+  shatter(event) {
+    this.burst(event, event.type === 'felled' ? 1 : 0.07);
   }
 
   /** The stack grew by one, so its top lands with a bounce. */
@@ -378,6 +393,23 @@ export class View {
     }
   }
 
+  /** The boss, breathing, with a light over its head for every hit it can still take. */
+  drawBoss(game, drawSprite) {
+    const { boss, bossBox: { x, y, h, pixel } } = game;
+    const sprite = PORTRAITS.get(bossFor(boss.round))[BOSS.hits - boss.hits];
+    const pain = this.calm ? 0 : boss.hurt / BOSS.shield; // 1 when hit, falling to 0
+    const shake = Math.sin(this.time * 70) * pain ** 2 * 6;
+    // One flash that fades, never a strobe.
+    drawSprite(sprite, x + shake, y, pixel * sprite.across, this.solid, 0.75 * pain ** 3);
+    for (let k = 0; k < BOSS.hits; k++) {
+      const left = k < boss.hits;
+      this.pixels.add({
+        x: x + (k - (BOSS.hits - 1) / 2) * 20, y: y + h / 2 - pixel * 1.5, w: 13, h: 9,
+        fill: left ? HEAT[3] : WHITE, border: INK, line: 1.5, alpha: this.solid * (left ? 1 : 0.5),
+      });
+    }
+  }
+
   /** The solid floor. The bright part is the time left; then it glows until it opens. */
   drawNet({ world, super: { left, total } }) {
     const parts = 32;
@@ -544,7 +576,7 @@ export class View {
     // A short shake of the camera: a fast sine that dies away.
     this.camera.position.x = wild ? Math.sin(party.age * 45) * lerp(4, 11, party.heat) * Math.exp(-3 * party.age) : 0;
 
-    const drawSprite = (sprite, x, y, width, alpha = 1) => {
+    const drawSprite = (sprite, x, y, width, alpha = 1, glow = 0) => {
       const pixel = width / sprite.across;
       // A touch larger than its place, so no light shows between the rows. See-through
       // ones must not overlap, or the seams would show twice as dark.
@@ -552,7 +584,7 @@ export class View {
       for (const s of sprite.strips) {
         this.pixels.add({
           x: x + s.x * pixel, y: y + s.y * pixel, w: (s.n + extra) * pixel, h: (1 + extra) * pixel,
-          origin: { x, y }, ...paint(s.color), line: 0, alpha,
+          origin: { x, y }, ...paint(glow ? mix(s.color, WHITE, glow) : s.color), line: 0, alpha,
         });
       }
     };
@@ -642,6 +674,8 @@ export class View {
       }
     }
 
+    if (game.boss) this.drawBoss(game, drawSprite);
+
     this.paddle.add({ x: game.paddle.x, y: game.paddleY + paddleH / 2, w: paddleW, h: paddleH, fill: BLACK });
 
     for (const { x, y, r, look, size } of game.rocks) {
@@ -674,7 +708,7 @@ export class View {
       // shrinks to powder and thins out to nothing.
       const loose = smoothstep(g.age / 0.12);
       this.dustBatch.add({
-        x: g.x, y: g.y, w: lerp(GRAIN * 1.08, g.size, loose), fill: g.fill, alpha: 1 - smoothstep(g.age / g.life),
+        x: g.x, y: g.y, w: lerp((g.grain ?? GRAIN) * 1.08, g.size, loose), fill: g.fill, alpha: 1 - smoothstep(g.age / g.life),
       });
     }
     for (const batch of batches) batch.end();

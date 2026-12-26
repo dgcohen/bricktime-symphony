@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CHOICES, FAMILIES, SEASONS, POWER, PADDLE_Y, SLIDERS, STEP, defaultSettings, familyOf, worldFor } from '../src/config.js';
+import { BOSS, CHOICES, FAMILIES, ROUND, SEASONS, POWER, PADDLE_Y, SLIDERS, STEP, defaultSettings, familyOf, worldFor } from '../src/config.js';
 import { Game } from '../src/game.js';
+import { BOSSES } from '../src/bosses.js';
 import { cityColor, planCity } from '../src/city.js';
 import { crackReach, crackWidth, planCracks } from '../src/cracks.js';
 import { shares } from '../src/lettering.js';
@@ -246,6 +247,94 @@ describe('play', () => {
     expect(game.ball.x).toBe(game.paddle.x);
   });
 });
+
+describe('the boss', () => {
+  const meet = (level = ROUND - 1, world) => {
+    const game = make({}, 42, world);
+    game.loadLevel(level);
+    game.launch();
+    game.bricks = [];
+    game.moveOn();
+    return game;
+  };
+  /** Hit it, wait until it can be hit again, and say what happened. */
+  const strike = (game) => {
+    game.hitBoss();
+    game.boss.hurt = 0;
+    return game.events.at(-1).type;
+  };
+
+  it('comes after every third level and nowhere else', () => {
+    LEVELS.forEach((_, i) => expect(!!meet(i).boss).toBe((i + 1) % ROUND === 0));
+  });
+
+  it('takes three hits, then lets you go on to the next round', () => {
+    const game = meet();
+    expect(game.level).toBe(ROUND - 1);
+    expect([strike(game), strike(game), strike(game)]).toEqual(['boss', 'boss', 'felled']);
+    game.moveOn();
+    expect(game.boss).toBeNull();
+    expect(game.level).toBe(ROUND);
+    expect(game.bricks.length).toBeGreaterThan(0);
+  });
+
+  it('cannot be hurt twice in one moment', () => {
+    const game = meet();
+    game.hitBoss();
+    game.hitBoss();
+    expect(game.boss.hits).toBe(BOSS.hits - 1);
+    expect(game.events.at(-1).type).toBe('steel');
+  });
+
+  it('wins the game when the last one falls', () => {
+    const game = meet(LEVELS.length - 1);
+    for (let i = 0; i < BOSS.hits; i++) strike(game);
+    game.moveOn();
+    expect(game.state).toBe('won');
+  });
+
+  it('keeps its wounds when you lose a ball', () => {
+    const game = meet();
+    strike(game);
+    game.loseBall();
+    expect(game.boss.hits).toBe(BOSS.hits - 1);
+  });
+
+  const windows = [['wide', 16, 9], ['phone', 375, 620], ['sideways phone', 844, 390]];
+  const stages = windows.flatMap((w) => [3, 2, 1].map((hits) => [...w, hits]));
+  it.each(stages)('never traps or swallows the ball (%s, %i:%i, %i hits left)', (_, a, b, hits) => {
+    const game = meet(ROUND - 1, worldFor(a, b));
+    game.lives = Infinity;
+    game.boss.hits = hits;
+    game.boss.vx = BOSS.drift[BOSS.hits - hits];
+    game.hitBoss = () => { strikes += 1; }; // it never dies, so there is time to look
+    let strikes = 0;
+    for (let i = 0; i < 90 / STEP; i++) {
+      if (game.state === 'ready') game.launch();
+      if (i === 45 / STEP) game.startPower('super');
+      game.step(STEP, game.autopilot(Math.sin(i / 300)));
+      const { x, y } = game.ball;
+      const { x: middle, w } = game.bossBox;
+      if (middle - w / 2 < 34 || middle + w / 2 > game.world.w - 34) throw new Error('no room to pass');
+      if (game.arriving) continue;
+      const inside = game.bossBody.some((k) => x > k.x && x < k.x + k.w && y > k.y && y < k.y + k.h);
+      if (inside) throw new Error(`ball inside the boss at ${x}, ${y}`);
+    }
+    expect(strikes).toBeGreaterThan(20);
+  }, 60_000);
+
+  it.each(BOSSES)('$name is well drawn', ({ paint, frames, bodies }) => {
+    expect(frames).toHaveLength(BOSS.hits);
+    for (const rows of frames) {
+      for (const row of rows) {
+        expect(row).toHaveLength(frames[0][0].length);
+        for (const letter of row) expect(['.', ...Object.keys(paint)]).toContain(letter);
+      }
+    }
+    for (const body of bodies) expect(body.length).toBeGreaterThan(rows(frames));
+  });
+});
+const rows = (frames) => frames[0].length;
 
 it('has artwork for every texture in the settings', () => {
   for (const name of Object.keys(CHOICES.texture.options)) expect(PATTERN_NAMES).toContain(name);

@@ -2,7 +2,7 @@
 
 **[Play it](https://dgcohen.github.io/bricktime/)**
 
-A full-window brick-and-paddle game on a light dotted background, in the spirit of classic Mac shareware: bricks shaded like pixel art, with a new palette, pattern and layout every level, straight edges and one faint dot texture over everything. Behind it all, a new city every level, with two or three landmarks you might know hidden among the buildings, and now and then somewhere else entirely: Mars, or a salt marsh. Hit three of the same in a row for a power up, six for a super power up. Hit a brick from its end and the ball slices through, then rattles about inside the gap. Every brick marked **?** shows a season and hides one of its two visitors: a snowman or penguin in winter, a flower or egg in spring, a sun or coconut in summer, a pumpkin or ghost in fall. The ball always slices right through them, and they split into smaller ones; an egg cracks, then hatches. Any that drift off the side of the screen are gone for good.
+A full-window brick-and-paddle game on a light dotted background, in the spirit of classic Mac shareware: bricks shaded like pixel art, with a new palette, pattern and layout every level, straight edges and one faint dot texture over everything. Behind it all, a new city every level, with two or three landmarks you might know hidden among the buildings, and now and then somewhere else entirely: Mars, or a salt marsh. Hit three of the same in a row for a power up, six for a super power up. Hit a brick from its end and the ball slices through, then rattles about inside the gap. Every brick marked **?** shows a season and hides one of its two visitors: a snowman or penguin in winter, a flower or egg in spring, a sun or coconut in summer, a pumpkin or ghost in fall. The ball always slices right through them, and they split into smaller ones; an egg cracks, then hatches. Any that drift off the side of the screen are gone for good. And after every three levels a giant demon takes the middle of the board.
 
 Built with [three.js](https://threejs.org) and [Vite](https://vite.dev). Plain modern JavaScript, no framework.
 
@@ -62,6 +62,10 @@ The settings button (top right) opens a panel for brick colors, texture (style, 
 ## Levels run on
 
 When the last brick breaks, the next level starts at once around the moving ball. If the ball is up among the bricks, it carries on to the ceiling, the new wall closes underneath, and it works its way down from the top. Every level has a new city behind it.
+
+## The boss
+
+After levels 3, 6, 9 and 12 a demon fills the middle of the board. It fades in as a harmless ghost, then drifts from side to side. Hit it three times to go on to the next round. Every hit breaks something off it, makes it faster and leaves it untouchable for a second. It keeps its wounds if you lose a ball. The numbers are in `BOSS` in `src/config.js`, and the drawings in `src/bosses.js`, where you can add your own: with more than one, they take turns.
 
 ## Colors and patterns
 

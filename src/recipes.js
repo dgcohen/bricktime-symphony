@@ -303,6 +303,16 @@ const RECIPES = {
     }, 0.08 + 0.07 * f.loud);
   },
 
+  // A roar: a deep growl that sags, over breaking rock. `felled` lets it all go.
+  boss(io, f) {
+    shatter(io, f, { material: 'clay', freq: 82, at: 0.4, bits: 3 });
+    io.fm(150, 82, { seconds: 0.55, ratio: 1, index: 5, flutter: 0.03 }, 0.26, 0.03);
+  },
+  felled(io, f) {
+    shatter(io, f, { material: 'clay', freq: 65, at: 0.4, bits: 7 });
+    io.fm(196, 49, { seconds: 1.3, ratio: 1, index: 6, flutter: 0.03 }, 0.3, 0.03);
+  },
+
   brick(io, f, e) {
     const { power, loud, tap, full, slam } = f;
     const color = COLORS.indexOf(e.kind);

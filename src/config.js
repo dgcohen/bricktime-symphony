@@ -19,6 +19,21 @@ export const BRICK = {
   top: 36, // room above the first row for the ball to bounce around in
 };
 
+/**
+ * THE BOSS fills this share of the board, whichever way it runs out of room first.
+ * It drifts from side to side, faster after every hit, and the hit leaves it
+ * untouchable for a moment, so one lucky rattle cannot finish it.
+ */
+export const ROUND = 3; // levels before each boss
+export const BOSS = {
+  hits: 3, wide: 0.62, high: 0.46, middle: 0.56, // where its middle is, going up the board
+  drift: [28, 48, 75], // units/second, after 0, 1 and 2 hits
+  room: 40, // always left at each side, so that the biggest ball fits
+  shield: 1, // seconds
+  enter: 1, // seconds as a harmless ghost before it turns solid
+  points: 500, bonus: 3000,
+};
+
 export const PADDLE_Y = 22; // underside of the paddle, on a BASE-tall board
 
 /**

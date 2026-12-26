@@ -163,6 +163,12 @@ export class Conductor {
         else play(timbre, chord[k] + 12, 0.6);
         break;
       }
+      case 'boss':
+      case 'felled':
+        drum('kick', 1, low);
+        drum('crash', event.type === 'felled' ? 0.7 : 0.4);
+        play('bass', low, 0.95);
+        break;
       case 'super':
         strum(0.5); // the first chord of the new key
         drum('crash', 0.5);
