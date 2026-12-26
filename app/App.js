@@ -97,6 +97,10 @@ export default function App() {
         // sound may start without a separate tap.
         scrollEnabled={false}
         bounces={false}
+        // Let the page itself reach the screen edges and deal with the notch and
+        // the home indicator in CSS, rather than iOS insetting the whole view.
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
         overScrollMode="never"
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}

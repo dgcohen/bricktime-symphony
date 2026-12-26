@@ -2,7 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover lets the page reach the screen edges on a phone, which is
+         also what makes env(safe-area-inset-*) report anything but zero. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="A colorful brick-and-paddle game: bricks, power ups and visitors from every season." />
     <meta name="theme-color" content="#ececea" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
