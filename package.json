@@ -11,6 +11,8 @@
     "dev": "vite",
     "build": "vite build",
     "app:html": "vite build --mode app --outDir app/assets/web",
+    "app:credentials": "cd app && eas credentials --platform ios",
+    "app:build": "cd app && eas build --platform ios --profile production --auto-submit",
     "preview": "vite preview",
     "test": "vitest run",
     "starters": "node scripts/starters.js",
