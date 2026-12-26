@@ -24,6 +24,14 @@ const store = {
 
 export function loadSettings() {
   const settings = defaultSettings();
+  // A finger is blunter than a mouse, and a phone is a smaller piece of glass, so
+  // the same world units land on fewer screen pixels. Touch players start with a
+  // wider paddle and a bigger ball. Both are sliders: this is only where they begin,
+  // and anything already saved below wins.
+  if (matchMedia('(pointer: coarse)').matches) {
+    settings.paddleW = 120;
+    settings.ballR = 8;
+  }
   let saved = store.get('settings.v3');
   if (!saved) {
     // Saved before the fine-dot texture: keep everything else, take the new texture.
