@@ -2,7 +2,7 @@
 
 **[Play it](https://dgcohen.github.io/bricktime/)**
 
-A full-window brick-and-paddle game on a light dotted background, in the spirit of classic Mac shareware: long thin bricks in dozens of muted tones, straight edges and one faint dot texture over everything. Behind it all, a new city every level, with two or three landmarks you might know hidden among the buildings, and now and then somewhere else entirely: Mars, or a salt marsh. Hit three of the same in a row for a power up, six for a super power up. Hit a brick from its end and the ball slices through, then rattles about inside the gap. Every brick marked **?** shows a season and hides one of its two visitors: a snowman or penguin in winter, a flower or bluebird in spring, a sun or coconut in summer, a pumpkin or ghost in fall. The ball always slices right through them, and they split into smaller ones. Any that drift off the side of the screen are gone for good.
+A full-window brick-and-paddle game on a light dotted background, in the spirit of classic Mac shareware: long thin bricks in dozens of muted tones, straight edges and one faint dot texture over everything. Behind it all, a new city every level, with two or three landmarks you might know hidden among the buildings, and now and then somewhere else entirely: Mars, or a salt marsh. Hit three of the same in a row for a power up, six for a super power up. Hit a brick from its end and the ball slices through, then rattles about inside the gap. Every brick marked **?** shows a season and hides one of its two visitors: a snowman or penguin in winter, a flower or egg in spring, a sun or coconut in summer, a pumpkin or ghost in fall. The ball always slices right through them, and they split into smaller ones; an egg cracks, then hatches. Any that drift off the side of the screen are gone for good.
 
 Built with [three.js](https://threejs.org) and [Vite](https://vite.dev). Plain modern JavaScript, no framework.
 
@@ -93,7 +93,7 @@ There are no audio files. Every sound is computed from a small physical model at
 
 - **How hard:** each event carries the speed at which the ball met the surface. Harder hits are louder, brighter and gain extra layers.
 - **Which note:** every level starts in Dorian, in a key of its own, and power ups change it. Music and sound effects always share it. Sounds land on its pentatonic scale, whose notes never clash, and move through the other two. Each brick color has its own note.
-- **Visitors:** each one answers with a long run up the scale in its own voice: ice bells for snowmen, hollow wood for pumpkins, water drops for penguins, a harp for flowers, chirps for bluebirds, warm brass for suns, a clip-clop for coconuts, hollow long tones for ghosts. The runs echo and fade into the room.
+- **Visitors:** each one answers with a long run up the scale in its own voice: ice bells for snowmen, hollow wood for pumpkins, water drops for penguins, a harp for flowers, chirps for eggs, warm brass for suns, a clip-clop for coconuts, hollow long tones for ghosts. The runs echo and fade into the room.
 - **Streaks:** every third brick broken without touching the paddle earns a strummed chord.
 
 To change what an event sounds like, edit `src/recipes.js`.

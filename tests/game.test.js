@@ -289,7 +289,7 @@ it('lets visitors leave by the sides, for good', () => {
 });
 
 it('hides one of its season\'s two visitors in every ? brick', () => {
-  const pairs = [['snowmen', 'penguins'], ['flowers', 'bluebirds'], ['suns', 'coconuts'], ['pumpkins', 'ghosts']];
+  const pairs = [['snowmen', 'penguins'], ['flowers', 'eggs'], ['suns', 'coconuts'], ['pumpkins', 'ghosts']];
   const seen = new Set();
   for (let seed = 1; seed < 30; seed++) {
     const game = make({}, seed);

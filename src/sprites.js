@@ -8,7 +8,8 @@
 //   d hat     r scarf    s stick    b penguin       l belly   y beak, feet
 //   p petal   q petal shadow      f flower middle
 //   v ghost    x ghost shadow
-//   a sun     c sunbeam          u bluebird  i its wing and tuft  y its beak too
+//   a sun     c sunbeam          u chick  i its tuft  y its beak too
+//   m eggshell z its speckles
 //   e husk    h dark fibre  t pale fibre  j coconut flesh, and the whites of its eyes
 //
 // The smallest of each family is a round smiley in that family's colours.
@@ -39,6 +40,8 @@ const PAINT = {
   c: oklch(0.77, 0.145, 68),
   u: oklch(0.72, 0.085, 238),
   i: oklch(0.58, 0.095, 245),
+  m: oklch(0.88, 0.05, 205),
+  z: oklch(0.7, 0.07, 215),
   j: oklch(0.97, 0.012, 95),
   e: oklch(0.5, 0.06, 55),
   h: oklch(0.4, 0.045, 50),
@@ -229,50 +232,54 @@ const flowers = [
   ],
 ];
 
-// Just the head: a tuft, a smile of a beak and pale cheeks.
-const bluebirds = [
-  [
-    '....ii...',
-    '..uuuuu..',
-    '.uuuuuuu.',
-    'uukuuukuu',
-    'uuuuuuuuu',
-    'ulyuuuylu',
-    'ullyyyllu',
-    '.ulllllu.',
-    '..uuuuu..',
-  ],
+// One egg, further along each time it is hit: asleep, then cracking and hating
+// it, then a frightened chick with its beak wide open for food.
+const eggs = [
   [
     '.....ii.....',
-    '....ii.ii...',
-    '...uuuuuu...',
+    '....uuuu....',
     '..uuuuuuuu..',
-    '.uuuuuuuuuu.',
-    'uuukuuuukuuu',
-    'uuuuuyyuuuuu',
-    'ulluyyyyullu',
-    'ulllyyyylllu',
-    '.ullllyllll.',
-    '..uulllluu..',
-    '...uuuuuu...',
+    '.ullluulllu.',
+    '.ulkluulklu.',
+    '.ullluulllu.',
+    '.uuuyyyyuuu.',
+    'muuyrrrryuum',
+    'mmuyrrrryumm',
+    'mmmmyyyymmmm',
+    '.mmmmmmmmzm.',
+    '..mmzmmmmm..',
   ],
   [
-    '.......ii.......',
-    '......ii.ii.....',
-    '......iiii......',
-    '....uuuuuuuu....',
-    '..uuuuuuuuuuuu..',
-    '.uuuuuuuuuuuuuu.',
-    '.uuuuuuuuuuuuuu.',
-    'uuuukuuuuuukuuuu',
-    'uuuuuuuyyuuuuuuu',
-    'uullluyyyyulllui',
-    'iullllyyyylllluu',
-    'iulllllyylllllui',
-    '.ullllllllllllu.',
-    '..uullllllllui..',
-    '...iuuuuuuuui...',
-    '.....iiiiii.....',
+    '....mmkm....',
+    '...mmkkmm...',
+    '..mmmmkmmm..',
+    '..mmmkkmmm..',
+    '.mmmmkmmmmm.',
+    '.mkmmmmmmkm.',
+    '.mmkmmmmkmm.',
+    '.mkmmmmmmkm.',
+    '.mumkkkkmum.',
+    '.mumkrrkmum.',
+    '..mmmkkmmm..',
+    '....mmmm....',
+  ],
+  [
+    '......mmmm......',
+    '.....mmmmmm.....',
+    '....mmmmmmzm....',
+    '....mzmmmmmm....',
+    '...mmmmmmmmmm...',
+    '...mmmmmmmmzm...',
+    '..mmmmmmmmmmmm..',
+    '..mkmmkmmkmmkm..',
+    '..mmkkmmmmkkmm..',
+    '..mmmmmmmmmmmm..',
+    '..mmmmkmmkmmmm..',
+    '..mzmmmkkmmmzm..',
+    '..mmmmmmmmmmmm..',
+    '...mmzmmmmmmm...',
+    '....mmmmmmzm....',
+    '.....mmmmmm.....',
   ],
 ];
 
@@ -417,7 +424,7 @@ const ghosts = [
   ],
 ];
 
-export const ART = { snowmen, penguins, flowers, bluebirds, suns, coconuts, pumpkins, ghosts };
+export const ART = { snowmen, penguins, flowers, eggs, suns, coconuts, pumpkins, ghosts };
 export const PALETTE = Object.keys(PAINT);
 
 /**

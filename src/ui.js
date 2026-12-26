@@ -41,6 +41,7 @@ export function loadSettings() {
   }
   saved.powers ??= saved.supers ?? saved.jackpots; // its older names
   if (saved.visitors === 'carrots') saved.visitors = 'pumpkins';
+  if (saved.visitors === 'bluebirds') saved.visitors = 'eggs';
   if (saved.visitors === 'birds') saved.visitors = 'penguins'; // they grew up
   if (saved.visitors === 'melons') saved.visitors = 'coconuts';
   for (const key of Object.keys(settings)) {

@@ -65,7 +65,7 @@ export const POWER_POINTS = 2; // visitors sliced while it lasts pay this much m
  * and back again: season = floor(look / 2), choice = look mod 2.
  */
 export const SEASONS = ['winter', 'spring', 'summer', 'fall'];
-export const FAMILIES = ['snowmen', 'penguins', 'flowers', 'bluebirds', 'suns', 'coconuts', 'pumpkins', 'ghosts'];
+export const FAMILIES = ['snowmen', 'penguins', 'flowers', 'eggs', 'suns', 'coconuts', 'pumpkins', 'ghosts'];
 /** Which family a visitor belongs to, given the player's choice in the settings. */
 export const familyOf = (choice, look) => (choice === 'mixed' ? FAMILIES[look % FAMILIES.length] : choice);
 
@@ -110,7 +110,7 @@ export const CHOICES = {
     group: 'game',
     value: 'mixed',
     options: {
-      mixed: 'By season', snowmen: 'Snowmen', penguins: 'Penguins', flowers: 'Flowers', bluebirds: 'Bluebirds',
+      mixed: 'By season', snowmen: 'Snowmen', penguins: 'Penguins', flowers: 'Flowers', eggs: 'Eggs',
       suns: 'Suns', coconuts: 'Coconuts', pumpkins: 'Pumpkins', ghosts: 'Ghosts',
     },
   },

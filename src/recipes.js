@@ -200,7 +200,7 @@ const VOICES = {
     },
   },
   // A songbird: each note a quick double chirp, the second one softer.
-  bluebirds: {
+  eggs: {
     from: 7, level: 0.12, seconds: 1.2,
     note(io, freq, level, delay, k) {
       io.drop(freq, { seconds: 0.09, ratio: 2, index: 0.5 }, level, delay);
