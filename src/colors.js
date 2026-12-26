@@ -50,9 +50,10 @@ const SPECIAL = {
   X: oklch(0.43, 0.012, 260), // steel
   '*': oklch(0.45, 0.02, 280), // marked with a ?: seasons.js paints it
 };
-// Steel: the shader ramps from the dark foot of the brick to its lit top, and
-// sweeps one band of light across the whole wall.
-export const STEEL = { low: oklch(0.56, 0.012, 245), high: oklch(0.72, 0.012, 245) };
+// Steel: the shader dithers the dark foot of the brick against its lit top, and
+// sweeps one band of light across the whole wall. The two tones sit well apart,
+// or the dither has too little room to spread the dots out in.
+export const STEEL = { low: oklch(0.5, 0.012, 245), high: oklch(0.78, 0.012, 245) };
 
 /**
  * The letter chooses 1/8 of the wheel, and the brick's place across the wall

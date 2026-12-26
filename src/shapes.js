@@ -146,11 +146,15 @@ const fragmentShader = /* glsl */ `
     // STEEL. A soft ramp up the face, with every other row of cells a touch
     // darker, the way brushed metal catches the light in fine lines.
     float up = vLocal.y / vHalf.y + 0.5;
-    color = mix(vFill, vShade, up) * (1.0 - 0.05 * mod(grid.y, 2.0));
+    float shine = up - 0.14 * mod(grid.y, 2.0);
     // A SHIMMER that crosses the whole wall, not each brick, so it goes by the
     // position on screen: one narrow band of light, sweeping slowly.
     float band = fract((gl_FragCoord.x + gl_FragCoord.y * 0.55) / uPixels.x - uTime * 0.16);
-    color += smoothstep(0.88, 1.0, 1.0 - abs(band - 0.5) * 2.0) * 0.22;
+    shine += smoothstep(0.88, 1.0, 1.0 - abs(band - 0.5) * 2.0) * 0.5;
+    // Like the stone, the ORDERED DITHER cuts the ramp down to two tones: a
+    // spray of dots that thickens towards the lit top, and the dark rows come
+    // out as the fine lines of a brushed finish.
+    color = mix(vFill, vShade, step(tile(cell, DITHER_ROW), shine));
 
 #elif LOOK == 3
     // A ? BRICK. Cells are square: as many across as fit beside the seven down.
