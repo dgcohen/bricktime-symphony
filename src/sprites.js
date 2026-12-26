@@ -9,7 +9,7 @@
 //   p petal   q petal shadow      f flower middle
 //   v ghost    x ghost shadow
 //   a sun     c sunbeam          u bluebird  i its wing and tuft  y its beak too
-//   e husk    h its dark fibre     j coconut flesh, and the whites of its eyes
+//   e husk    h dark fibre  t pale fibre  j coconut flesh, and the whites of its eyes
 //
 // The smallest of each family is a round smiley in that family's colours.
 // Outlines are added by the code, so leave them out.
@@ -40,8 +40,9 @@ const PAINT = {
   u: oklch(0.72, 0.085, 238),
   i: oklch(0.58, 0.095, 245),
   j: oklch(0.97, 0.012, 95),
-  e: oklch(0.68, 0.075, 62),
-  h: oklch(0.42, 0.05, 45),
+  e: oklch(0.5, 0.06, 55),
+  h: oklch(0.4, 0.045, 50),
+  t: oklch(0.61, 0.065, 65),
 };
 
 const snowmen = [
@@ -321,52 +322,52 @@ const suns = [
   ],
 ];
 
-// Startled: a round husk, flecked with dark fibre in the scatter the cookie
-// visitor wore before it was removed, with wide googly eyes and a small round
-// mouth, caught mid "oh!".
+// Startled: wide googly eyes and a small round mouth, caught mid "oh!". The top
+// is cut open for a straw. The husk is fine fibres, one pixel wide, running down
+// the shell and bending with it; anything blockier looks like a biscuit.
 const coconuts = [
   [
-    '..eeeee..',
-    '.eeehhee.',
-    'ekkeeekke',
-    'ekkeeekke',
-    'eheeeeehe',
-    'eeekkkeee',
-    '.eekkkee.',
-    '.eheeeee.',
-    '..eehhe..',
+    '.....rr..',
+    '..jjrjj..',
+    '.hjjjjjh.',
+    'ekkteekkh',
+    'ekkteekkh',
+    'eeteeehee',
+    'eetkkkhee',
+    '.ehkkkee.',
+    '..ehhee..',
   ],
   [
-    '....eeee....',
-    '..eeeeeehe..',
-    '.ehheeeeeee.',
-    '.ejjjeejjje.',
-    'eejkjeejkjee',
-    'eejjjeejjjee',
-    'ehheeeeeeeee',
-    'ehheekkeeeee',
-    '.eeeekkehhe.',
-    '.eeehheehhe.',
-    '..eehheeee..',
-    '....eeee....',
+    '........rr..',
+    '.......r....',
+    '...jjjjrj...',
+    '.ejjjjjrjjh.',
+    'eetjjjjjjett',
+    'eeteeeheeett',
+    'eejjjhhjjjtt',
+    'eejkjhejkjee',
+    'eejjjhejjjeh',
+    '.hhhekkehhe.',
+    '..heekkehe..',
+    '....eteh....',
   ],
   [
-    '.....eeeeee.....',
-    '...ehheeeeeee...',
-    '..eehheeeeeeee..',
-    '.eeeeeeeeeeeeee.',
-    '.eeeeeehheeeeee.',
-    'eejjjjeeeejjjjee',
-    'eejkkjeeeejkkjee',
-    'eejkkjeeeejkkjee',
-    'eejjjjeeeejjjjee',
-    'heeeeeeeeeeeeeeh',
-    'eeeeeeekkeehheee',
-    '.eehheekkeeeeee.',
-    '.eehheekkehheee.',
-    '..eeeeeeeehhee..',
-    '...eeeeeehhee...',
-    '.....eeeeee.....',
+    '...........rrr..',
+    '..........rr....',
+    '..........rr....',
+    '....jjjjjjrrj...',
+    '..tjjjjjjjrrjjh.',
+    '.etejjjjjjjjjeh.',
+    'eetehhjjjjttehhh',
+    'ehjjjjeeetjjjjhe',
+    'ehjkkjeeetjkkjhe',
+    'hhjkkjeeehjkkjee',
+    'hhjjjjeeehjjjjee',
+    'hhetttekkhetteeh',
+    '.eeeteekkeeteee.',
+    '.eeetehkkettehh.',
+    '..eeeheheteehe..',
+    '....eehheehe....',
   ],
 ];
 
