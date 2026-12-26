@@ -22,10 +22,9 @@ const HEAD = 26; // size of a character in the stack
 const DROP = 0.2; // seconds a new one takes to land
 const STEP = 22; // from one to the next: a little less, so that they touch
 
-// THE ? BRICKS BUZZ now and then, like a phone on a table. Each has a cycle of its own
-// length and starts it at its own time, so neighbours never fall into step.
-const BUZZ = { reach: 1.7, rate: 14, period: 2.6, spread: 1.8, burst: 0.45 }; // units, shakes/second, seconds
-
+// THE ? BRICKS TREMBLE once in a while, like a phone on a table: each one every 20 to
+// 36 seconds, on a cycle of its own, so neighbours never fall into step.
+const BUZZ = { reach: 1.7, rate: 14, period: 20, spread: 16, burst: 0.45 }; // units, shakes/second, seconds
 
 export const INTRO = 2.6; // seconds the headline stays
 
