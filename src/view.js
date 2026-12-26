@@ -25,7 +25,7 @@ const STEP = 22; // from one to the next: a little less, so that they touch
 // THE ? BRICKS SHIVER now and then, each waiting out its own share of a long
 // cycle before taking its turn. |sin| rises and falls like a ball, with a
 // flat-footed moment at the bottom of every hop.
-const BOUNCE = { height: 1.8, rate: 1.5, period: 7, burst: 1.4 }; // units, hops/second, seconds
+const BOUNCE = { height: 1.8, rate: 2.5, period: 7, burst: 1.2 }; // units, hops/second, seconds
 
 export const INTRO = 2.6; // seconds the headline stays
 const TRAIL = 22; // shadows behind a super ball
@@ -461,7 +461,7 @@ export class View {
     const bounce = (seed) => {
       const t = ((this.time / BOUNCE.period + golden(seed)) % 1) * BOUNCE.period;
       if (t > BOUNCE.burst) return 0; // resting until its turn comes round again
-      // A hop or two, smallest at each end, so it eases in and settles again.
+      // Three quick hops, smallest at each end, so it eases in and settles again.
       return Math.abs(Math.sin(t * Math.PI * BOUNCE.rate)) * BOUNCE.height * Math.sin((t / BOUNCE.burst) * Math.PI);
     };
 
