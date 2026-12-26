@@ -406,6 +406,32 @@ const ART = {
       '#########',
     ],
   },
+  petra: {
+    // The Treasury, cut into the cliff: an urn on a round kiosk above, a
+    // pediment on six columns below, and the dark way in between them.
+    scene: 'city',
+    rows: [
+      '.......#.......',
+      '......###......',
+      '.....:###:.....',
+      '.....#####.....',
+      '.###.#####.###.',
+      '.#o#.#o#o#.#o#.',
+      '.###.#####.###.',
+      '.#o#.#o#o#.#o#.',
+      '.#############.',
+      '###############',
+      '#:::::::::::::#',
+      '###############',
+      '#.#.#ooooo#.#.#',
+      '#.#.#ooooo#.#.#',
+      '#.#.#ooooo#.#.#',
+      '#.#.#ooooo#.#.#',
+      '#.#.#ooooo#.#.#',
+      '###############',
+      '#:::::::::::::#',
+    ],
+  },
   angkorWat: {
     scene: 'city',
     rows: [
