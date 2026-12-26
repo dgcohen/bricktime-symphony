@@ -4,62 +4,68 @@ The game itself is the web app one folder up. This wraps it, unchanged, so it ca
 go to TestFlight and the App Store. Nothing is fetched at run time: the whole game
 travels inside the app as one file, so it plays with no connection.
 
-## Before anything else
+The app is `io.github.dgcohen.bricktime`, on Expo SDK 58. Dependencies are
+installed and pinned, and `npx expo-doctor` passes all 20 checks.
 
-Two things in [app.json](app.json) are placeholders and must be yours:
+## What is left to do
 
-| Key | Now | Make it |
-| --- | --- | --- |
-| `expo.ios.bundleIdentifier` | `com.example.bricktime` | a reverse-domain id you own |
-| `expo.android.package` | `com.example.bricktime` | the same |
-
-and in [eas.json](eas.json), `submit.production.ios.ascAppId` is the numeric app
-id from App Store Connect, once the app record exists.
-
-## Set up, once
-
-You need [Node](https://nodejs.org) 22.13 or newer, an [Expo](https://expo.dev)
-account, and for TestFlight an Apple Developer account.
+Only the steps that need your accounts. You need an [Expo](https://expo.dev)
+account and, for TestFlight, an Apple Developer account.
 
 ```sh
 cd app
-npm install
-npx expo install --fix     # pins every package to what this Expo SDK wants
-npm install --global eas-cli
 eas login
-eas build:configure --platform ios
+eas init            # creates the EAS project and writes its id into app.json
 ```
 
-## Build the game into the app
+## Whenever the game changes
 
-Do this from the repository root whenever the game changes. It writes
-`app/assets/web/index.html`, the one file the app carries, and that file is
-committed, because EAS uploads this folder and builds from it.
+Run this from the repository root, then commit what it writes. It rebuilds
+`app/assets/web/index.html`, the one file the app carries. **It has to be
+committed**: EAS builds from what git has, not from what is on your disk.
 
 ```sh
 npm run app:html
 ```
 
-## Try it on your own phone
-
-```sh
-cd app
-npx expo start          # Expo Go, for a quick look
-eas build --platform ios --profile preview    # a real build you can install
-```
-
 ## Send it to TestFlight
 
 ```sh
-npm run app:html                                 # from the repository root
 cd app
 eas build --platform ios --profile production
 eas submit --platform ios
 ```
 
-The build takes a few minutes, and App Store Connect takes about another ten to
-process it before it shows up in TestFlight. `eas build --platform ios
---auto-submit` does both in one go.
+The first `eas submit` asks for your Apple ID and offers to create the app record
+in App Store Connect. Once it exists, put its numeric id in `eas.json` under
+`submit.production.ios.ascAppId`, so later submissions need no questions.
+
+The build takes a few minutes, and App Store Connect about another ten to process
+it before it reaches TestFlight. `eas build --platform ios --auto-submit` does
+both in one go.
+
+## Seeing it before you spend a build
+
+`eas build --platform ios --profile preview` makes an internal-distribution build
+you can install on your own device without going through TestFlight.
+
+Running it in the iOS Simulator on this machine needs Xcode's iOS platform
+component, which is not installed (`xcodebuild -downloadPlatform iOS`, several
+gigabytes). Nothing about TestFlight needs it: EAS builds in the cloud.
+
+## What has been checked here
+
+| | |
+| --- | --- |
+| `npx expo-doctor` | 20 of 20 checks pass |
+| `npx expo export --platform ios` | bundles, and carries the 773 kB game as an asset |
+| `npx expo prebuild --platform ios` | generates the project, CocoaPods installs |
+| Generated `Info.plist` | status bar hidden, all four orientations, iPad multitasking |
+| App icon | 1024x1024, no alpha, which Apple would otherwise reject |
+| The game itself | loads and runs clean from a `file://` URL, which is how the app serves it |
+
+Not checked: the app actually running. That needs either the simulator component
+above or the first EAS build.
 
 ## What this wrapper adds
 

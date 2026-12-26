@@ -8,9 +8,8 @@
     "scheme": "bricktime",
     "userInterfaceStyle": "light",
     "backgroundColor": "#ececea",
-    "newArchEnabled": true,
     "ios": {
-      "bundleIdentifier": "com.example.bricktime",
+      "bundleIdentifier": "io.github.dgcohen.bricktime",
       "supportsTablet": true,
       "requireFullScreen": false,
       "infoPlist": {
@@ -19,8 +18,11 @@
       }
     },
     "android": {
-      "package": "com.example.bricktime",
-      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#ececea" }
+      "package": "io.github.dgcohen.bricktime",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#ececea"
+      }
     }
   }
 }
