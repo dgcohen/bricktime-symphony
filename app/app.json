@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Bricktime",
+    "name": "Bricktime Symphony",
     "slug": "bricktime",
     "version": "1.0.0",
     "orientation": "default",
@@ -12,6 +12,9 @@
       "bundleIdentifier": "io.github.dgcohen.bricktime",
       "supportsTablet": true,
       "requireFullScreen": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
       "infoPlist": {
         "UIStatusBarHidden": true,
         "UIViewControllerBasedStatusBarAppearance": false
@@ -23,6 +26,12 @@
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#ececea"
       }
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a3acbd13-146b-4a77-bbf4-51b6ad897a14"
+      }
+    },
+    "owner": "flierevents"
   }
 }

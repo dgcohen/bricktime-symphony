@@ -7,7 +7,8 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
-    "fix": "expo install --fix"
+    "fix": "expo install --fix",
+    "eas-build-post-install": "npm --prefix .. ci && npm --prefix .. run app:html"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

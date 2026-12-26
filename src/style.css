@@ -8,6 +8,16 @@
   font-display: swap;
 }
 
+/* Roboto Serif has a width axis too, and a wider one, so "Symphony" on the title
+   screen can trade widths in exactly the same way the sans lettering does. */
+@font-face {
+  font-family: 'Roboto Serif';
+  src: url('@fontsource-variable/roboto-serif/files/roboto-serif-latin-wdth-normal.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   --text: #2b2b30;
@@ -41,6 +51,8 @@ body {
 button, select { font: inherit; color: inherit; cursor: pointer; }
 h2, h3, p { margin: 0; }
 svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+/* Carries the grain filter only: nothing of it is ever drawn. */
+.filters { position: absolute; width: 0; height: 0; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 .hud {
@@ -95,6 +107,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 @keyframes spin { to { rotate: 1turn; } }
 @media (prefers-reduced-motion: reduce) { .lettering .beams { animation: none; } }
 .stretch span { position: absolute; left: 0; bottom: 0; line-height: 0.686; font-weight: 800; transform-origin: 0 100%; white-space: pre; }
+.stretch.serif span { font-family: 'Roboto Serif', Georgia, serif; font-weight: 500; line-height: 0.71; }
 canvas { position: relative; display: block; box-shadow: 0 0 0 1px var(--line); }
 .stage.playing { cursor: none; }
 .stage.waiting::after {
@@ -118,6 +131,12 @@ canvas { position: relative; display: block; box-shadow: 0 0 0 1px var(--line); 
   border-radius: 12px;
 }
 .message h2 { height: clamp(44px, 9vw, 64px); }
+/* The title screen is the one heading in two parts, so it sets its own heights.
+   The grain filter roughens "Symphony" and the wake behind it. */
+.message h2.stacked { height: auto; display: grid; gap: 2px; }
+.message h2.stacked .sans { position: relative; height: clamp(38px, 7.5vw, 56px); }
+.message h2.stacked .serif { position: relative; height: clamp(24px, 5vw, 36px); filter: url('#grain'); }
+@media (prefers-reduced-motion: reduce) { .message h2.stacked .serif { filter: none; } }
 .message p { margin: 8px 0 20px; color: var(--quiet); text-wrap: balance; }
 .levels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 16px; }
 .message button {

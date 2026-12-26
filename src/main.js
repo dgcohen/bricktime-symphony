@@ -19,7 +19,10 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Letters are measured to be stretched, so have the font ready first. If it takes
 // too long, start with whatever the browser has.
 await Promise.race([
-  document.fonts.load("800 20px 'Archivo'").catch(() => {}),
+  Promise.all([
+    document.fonts.load("800 20px 'Archivo'"),
+    document.fonts.load("500 20px 'Roboto Serif'"),
+  ]).catch(() => {}),
   new Promise((done) => setTimeout(done, 1500)),
 ]);
 
@@ -62,6 +65,7 @@ function title() {
   if (!calm) game.launch();
   showDialog({
     heading: 'Bricktime',
+    serif: 'Symphony',
     text: 'Slide the paddle with your mouse, finger or arrow keys. Click or press Space to launch. Pick a level or start from the top.',
     button: 'Play',
     onOk: () => begin(0),

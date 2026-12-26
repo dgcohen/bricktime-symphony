@@ -130,25 +130,40 @@ export function showStatus(game, demo) {
   $('balls').setAttribute('aria-label', demo ? '' : `${game.lives} balls left`);
 }
 
-let title = null;
-/** Keep the heading of the open dialog moving. */
-export const stretchTitle = (seconds, amount) => title?.fit(seconds, amount);
+let titles = [];
+/** Keep the heading of the open dialog moving. The title screen has two words. */
+export const stretchTitle = (seconds, amount) => {
+  for (const word of titles) word.fit(seconds, amount);
+};
 
 export function hideDialog() {
   $('dialog').hidden = true;
-  title = null;
+  titles = [];
 }
 
-/** @param {{heading: string, text: string, button: string, onOk: () => void, second?: string, onSecond?: () => void, onLevel?: (i: number) => void}} d */
-export function showDialog({ heading, text, button, onOk, second, onSecond, onLevel }) {
+/** @param {{heading: string, serif?: string, text: string, button: string, onOk: () => void, second?: string, onSecond?: () => void, onLevel?: (i: number) => void}} d */
+export function showDialog({ heading, serif, text, button, onOk, second, onSecond, onLevel }) {
   const el = $('dialog');
-  el.innerHTML = `<h2></h2><p>${text}</p>${onLevel ? `
+  // The title screen's heading is two words in two faces, so it needs a host for each.
+  const head = serif ? '<h2 class="stacked"><span></span><span></span></h2>' : '<h2></h2>';
+  el.innerHTML = `${head}<p>${text}</p>${onLevel ? `
     <div class="levels" role="group" aria-label="Start at level">${LEVELS.map((l, i) =>
     `<button type="button" data-level="${i}" title="${l.name}" aria-label="Level ${i + 1}, ${l.name}">${i + 1}</button>`).join('')}</div>` : ''}
     <button type="button" class="default">${button}</button>${second ? `<button type="button" class="second">${second}</button>` : ''}`;
   if (second) el.querySelector('.second').onclick = onSecond;
   el.hidden = false;
-  title = new StretchWord(el.querySelector('h2'), heading);
+  const h2 = el.querySelector('h2');
+  if (serif) {
+    titles = [
+      new StretchWord(h2.children[0], heading),
+      new StretchWord(h2.children[1], serif, 1.3, { face: 'serif', trails: 5 }),
+    ];
+    // Two hosts, but one thing to read out.
+    h2.setAttribute('aria-label', `${heading} ${serif}`);
+    for (const host of h2.children) host.setAttribute('aria-hidden', 'true');
+  } else {
+    titles = [new StretchWord(h2, heading)];
+  }
   el.querySelector('.default').onclick = onOk;
   for (const b of el.querySelectorAll('[data-level]')) b.onclick = () => onLevel(Number(b.dataset.level));
   el.querySelector('.default').focus({ preventScroll: true });

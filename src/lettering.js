@@ -5,25 +5,34 @@
 import { lerp, smoothstep } from './math.js';
 import { INTRO } from './view.js';
 
-const NARROW = 62; // the font's own limits, in percent
-const WIDE = 125;
-const CAP = 0.686; // height of a capital letter as a share of the font size
+// THE TWO FACES THE BOARD WRITES IN. Both are variable fonts with a width axis,
+// which is what makes a word able to fill its box: `narrow` and `wide` are the
+// font's own limits in percent, and `cap` is the height of a capital letter as a
+// share of the font size. Only the title screen asks for the serif.
+export const FACES = {
+  sans: { family: 'Archivo', narrow: 62, wide: 125, weight: 800, cap: 0.686 },
+  serif: { family: 'Roboto Serif', narrow: 50, wide: 150, weight: 500, cap: 0.71 },
+};
+
+const GHOST = 0.46; // how much of its brightness each trail keeps from the one in front
+const LAG = 0.055; // how far back in time each trail is drawn, in seconds
 
 /** Widths of one letter at both limits, for a font size of 1. Measured once. */
 const known = new Map();
-function widthsOf(letter) {
-  if (!known.has(letter)) {
+function widthsOf(face, letter) {
+  const key = `${face.family} ${letter}`;
+  if (!known.has(key)) {
     const probe = document.createElement('span');
-    probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font:800 200px 'Archivo'";
+    probe.style.cssText = `position:absolute;visibility:hidden;white-space:pre;font:${face.weight} 200px '${face.family}'`;
     probe.textContent = letter;
     document.body.append(probe);
-    known.set(letter, [NARROW, WIDE].map((w) => {
+    known.set(key, [face.narrow, face.wide].map((w) => {
       probe.style.fontStretch = `${w}%`;
       return probe.getBoundingClientRect().width / 200;
     }));
     probe.remove();
   }
-  return known.get(letter);
+  return known.get(key);
 }
 
 /**
@@ -41,19 +50,33 @@ export function shares(base, total, seconds, amount, phase = 0) {
 
 /** A word that fills its box from edge to edge while its letters trade widths. */
 export class StretchWord {
-  constructor(host, text, phase = 0) {
+  /**
+   * @param {{face?: keyof FACES, trails?: number}} [how] `trails` draws the word
+   *   again behind itself as it was a moment ago, each copy fainter than the last.
+   */
+  constructor(host, text, phase = 0, { face = 'sans', trails = 0 } = {}) {
     this.host = host;
     this.phase = phase;
+    this.face = FACES[face];
     this.letters = [...text.toUpperCase()];
-    host.classList.add('stretch');
+    host.classList.add('stretch', face);
     host.setAttribute('aria-label', text);
-    host.replaceChildren(...this.letters.map((letter) => {
-      const span = document.createElement('span');
-      span.textContent = letter;
-      span.setAttribute('aria-hidden', 'true');
-      return span;
-    }));
-    this.widths = this.letters.map(widthsOf);
+    // One group of letters per copy, the oldest trail first and the live word
+    // last, so the word itself is drawn over its own wake.
+    this.groups = Array.from({ length: trails + 1 }, () => {
+      const group = document.createElement('span');
+      group.className = 'group';
+      group.append(...this.letters.map((letter) => {
+        const span = document.createElement('span');
+        span.textContent = letter;
+        span.setAttribute('aria-hidden', 'true');
+        return span;
+      }));
+      return group;
+    });
+    host.replaceChildren(...this.groups);
+    this.widths = this.letters.map((letter) => widthsOf(this.face, letter));
+    this.written = this.groups.map(() => []);
     this.fit(0, 0);
   }
 
@@ -67,13 +90,27 @@ export class StretchWord {
     const clientWidth = box?.width ?? this.host.clientWidth;
     const clientHeight = box?.height ?? this.host.clientHeight;
     if (!clientWidth) return;
-    this.written ??= [];
-    const size = clientHeight / CAP;
+    const size = clientHeight / this.face.cap;
     // At rest the word still has rhythm: a wave that stands still.
     const swing = Math.max(amount, 0.55);
     const time = amount ? seconds : 0.6;
+    const last = this.groups.length - 1;
+    this.groups.forEach((group, g) => {
+      const back = last - g; // 0 is the word itself; 1 and up are its wake
+      // A standing wave has no wake, so in calm the trails are simply not drawn.
+      const shown = back === 0 ? 1 : amount ? GHOST ** back : 0;
+      if (group.style.opacity !== `${shown}`) group.style.opacity = `${shown}`;
+      if (!shown) return;
+      this.write(g, time - back * LAG, size, clientWidth, swing, amount, vivid);
+    });
+  }
+
+  /** Lay one copy of the word out across `total`, as it stands at `seconds`. */
+  write(g, seconds, size, total, swing, amount, vivid) {
+    const group = this.groups[g];
+    const written = this.written[g];
     let x = 0;
-    shares(this.widths.map(([a, b]) => (a + b) / 2), clientWidth, time, swing, this.phase).forEach((wide, i) => {
+    shares(this.widths.map(([a, b]) => (a + b) / 2), total, seconds, swing, this.phase).forEach((wide, i) => {
       // First use the font's own widths, which keep the strokes well drawn. Only
       // beyond its limits is the letter itself pulled wider or pressed narrower.
       const [narrowest, widest] = this.widths[i].map((w) => w * size);
@@ -82,14 +119,14 @@ export class StretchWord {
       const hue = 25 + (i / this.letters.length) * 330 + this.phase * 40 + (amount ? seconds * 25 : 0);
       const next = [
         `${size}px`,
-        `${lerp(NARROW, WIDE, within).toFixed(1)}%`,
+        `${lerp(this.face.narrow, this.face.wide, within).toFixed(1)}%`,
         `translateX(${x.toFixed(1)}px) scaleX(${(wide / drawn).toFixed(3)})`,
         `oklch(${lerp(0.57, 0.64, vivid)} ${lerp(0.1, 0.17, vivid)} ${hue.toFixed(0)})`,
       ].join('|');
-      if (next !== this.written[i]) {
-        const { style } = this.host.children[i];
+      if (next !== written[i]) {
+        const { style } = group.children[i];
         [style.fontSize, style.fontStretch, style.transform, style.color] = next.split('|');
-        this.written[i] = next;
+        written[i] = next;
       }
       x += wide;
     });

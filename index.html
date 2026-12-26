@@ -8,7 +8,7 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="./app.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-180.png" />
-    <title>Bricktime</title>
+    <title>Bricktime Symphony</title>
   </head>
   <body>
     <header class="hud">
@@ -42,6 +42,19 @@
       </header>
       <form id="options"></form>
     </dialog>
+    <!-- The grain on "Symphony". Noise is clipped to the letters themselves and then
+         multiplied over them, so the strokes look worn rather than merely dirty. -->
+    <svg class="filters" aria-hidden="true" focusable="false">
+      <filter id="grain" x="-6%" y="-25%" width="112%" height="150%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="7" result="noise" />
+        <feColorMatrix in="noise" type="saturate" values="0" result="grey" />
+        <feComponentTransfer in="grey" result="speckle">
+          <feFuncA type="table" tableValues="0 0.8" />
+        </feComponentTransfer>
+        <feComposite in="speckle" in2="SourceAlpha" operator="in" result="inside" />
+        <feBlend in="SourceGraphic" in2="inside" mode="multiply" />
+      </filter>
+    </svg>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

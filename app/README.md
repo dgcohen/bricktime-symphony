@@ -7,26 +7,35 @@ travels inside the app as one file, so it plays with no connection.
 The app is `io.github.dgcohen.bricktime`, on Expo SDK 58. Dependencies are
 installed and pinned, and `npx expo-doctor` passes all 20 checks.
 
-## What is left to do
+## What is already set up
 
-Only the steps that need your accounts. You need an [Expo](https://expo.dev)
-account and, for TestFlight, an Apple Developer account.
+The Expo project is `@flierevents/bricktime`, owned by the `flierevents`
+organization rather than a person, and its id is in [app.json](app.json) under
+`extra.eas.projectId`. The App Store Connect record exists as **Bricktime
+Symphony**, Apple ID `6852307263`, which [eas.json](eas.json) carries as
+`ascAppId` so submissions ask no questions.
 
-```sh
-cd app
-eas login
-eas init            # creates the EAS project and writes its id into app.json
-```
+Signing needs nothing by hand: the App ID is registered, and `eas build` creates
+and then reuses the distribution certificate and provisioning profile itself.
 
 ## Whenever the game changes
 
-Run this from the repository root, then commit what it writes. It rebuilds
-`app/assets/web/index.html`, the one file the app carries. **It has to be
-committed**: EAS builds from what git has, not from what is on your disk.
+For a cloud build, nothing. The `eas-build-post-install` hook in
+[package.json](package.json) installs the root project and rebuilds
+`app/assets/web/index.html` on the build machine, so the app cannot carry a stale
+game however long ago the committed copy was made.
+
+To refresh that committed copy for a local run, from the repository root:
 
 ```sh
 npm run app:html
 ```
+
+Two things that are easy to get wrong here. EAS uploads a shallow clone of the
+repository with the working directory copied over it, so **uncommitted and
+untracked files are included** in the default workflow; committing is good
+practice, not a condition of the build. And because the upload starts at the git
+root rather than this folder, the hook above can reach `..` at all.
 
 ## Send it to TestFlight
 
@@ -36,13 +45,14 @@ eas build --platform ios --profile production
 eas submit --platform ios
 ```
 
-The first `eas submit` asks for your Apple ID and offers to create the app record
-in App Store Connect. Once it exists, put its numeric id in `eas.json` under
-`submit.production.ios.ascAppId`, so later submissions need no questions.
-
 The build takes a few minutes, and App Store Connect about another ten to process
 it before it reaches TestFlight. `eas build --platform ios --auto-submit` does
 both in one go.
+
+TestFlight and App Review are separate gates. A build reaches testers on its own,
+but review also wants the category, age ratings, content rights and privacy
+answers filled in on App Store Connect, screenshots at 6.9 inches and 13 inches,
+and `https://bricktime.net/privacy.html` resolving.
 
 ## Seeing it before you spend a build
 
