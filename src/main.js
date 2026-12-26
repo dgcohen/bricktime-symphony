@@ -3,6 +3,7 @@ import './style.css';
 import { PADDLE_KEY_SPEED, STEP } from './config.js';
 import { City } from './city.js';
 import { Game } from './game.js';
+import { LEVELS } from './levels.js';
 import { clamp } from './math.js';
 import { Lettering } from './lettering.js';
 import { keyOf, lift } from './harmony.js';
@@ -83,7 +84,7 @@ function setPaused(on) {
   }
   showDialog({
     heading: 'Paused',
-    text: game.boss ? `Boss: ${game.title}` : `Level ${game.level + 1}, ${game.title}`,
+    text: `Level ${game.level + 1}, ${LEVELS[game.level].name}`,
     button: 'Keep playing',
     onOk: () => setPaused(false),
     second: 'New game',
@@ -257,10 +258,6 @@ function frame(now) {
       view.burst(event);
       if (event.stack === game.stack.count) view.grow();
       lettering.pop(event, game.world);
-    }
-    if (event.type === 'boss' || event.type === 'felled') {
-      view.shatter(event);
-      lettering.pop({ ...event, stack: 8 }, game.world);
     }
     if (event.type === 'spent') view.topple(event, calm);
     if (event.type === 'toppled') {

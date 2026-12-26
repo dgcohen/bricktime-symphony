@@ -132,7 +132,7 @@ let shown = '';
 export function showStatus(game, demo) {
   const score = demo ? 0 : game.score;
   const best = Math.max(store.get('best') ?? 0, score);
-  const key = [score, game.level, game.lives, demo, best, game.multiplier, game.title].join();
+  const key = [score, game.level, game.lives, demo, best, game.multiplier].join();
   if (key === shown) return; // touch the DOM only when something changed
   shown = key;
   if (!demo) store.set('best', best);
@@ -140,7 +140,7 @@ export function showStatus(game, demo) {
   $('best').textContent = best.toLocaleString('en-US');
   $('multiplier').hidden = demo || game.multiplier === 1;
   $('multiplier').textContent = `×${game.multiplier}`;
-  $('level').textContent = demo ? 'Demo' : game.boss ? game.title : `${game.level + 1}. ${game.title}`;
+  $('level').textContent = demo ? 'Demo' : `${game.level + 1}. ${LEVELS[game.level].name}`;
   $('balls').innerHTML = demo ? '' : '<i></i>'.repeat(game.lives);
   $('balls').setAttribute('aria-label', demo ? '' : `${game.lives} balls left`);
 }

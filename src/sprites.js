@@ -436,10 +436,10 @@ export const PALETTE = Object.keys(PAINT);
  * The outline is every empty cell that touches a filled one, painted in a darker
  * version of its neighbour, like the borders of the bricks.
  */
-export function prepare(rows, paint = PAINT) {
+function prepare(rows) {
   const w = rows[0].length;
   const h = rows.length;
-  const at = (x, y) => paint[rows[y]?.[x]];
+  const at = (x, y) => PAINT[rows[y]?.[x]];
   const cell = (x, y) => {
     if (at(x, y)) return { key: rows[y][x], color: at(x, y) };
     for (const [i, j] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
