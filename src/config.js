@@ -14,12 +14,24 @@ export function worldFor(width, height) {
 }
 
 export const BRICK = {
-  pitchY: 15, // distance from one row to the next
+  pitchY: 15, // distance from one row to the next, on a BASE-tall board
   gap: 1.5, // the thin line of background between bricks
   top: 36, // room above the first row for the ball to bounce around in
 };
 
-export const PADDLE_Y = 22; // underside of the paddle
+export const PADDLE_Y = 22; // underside of the paddle, on a BASE-tall board
+
+/**
+ * HOW TALL THIS BOARD IS, against the one the game was tuned on. A landscape
+ * window is BASE tall and gets 1; a phone held upright is nearly twice that.
+ * Widths already follow the window, because the wall divides it into columns
+ * and the shorter side is always BASE. Heights did not, so on a phone the wall
+ * huddled in the top quarter with a long empty drop below it. Stretching the
+ * row pitch, the room above the wall and the paddle's place by this keeps them
+ * all at the same share of the board, whatever shape the window is.
+ */
+export const tallness = ({ h }) => h / BASE;
+
 export const PADDLE_KEY_SPEED = 620; // units/second when steering by keyboard
 export const PADDLE_MAX_SPEED = 3200; // so a mouse flick stays a real, finite velocity
 

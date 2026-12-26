@@ -2,7 +2,7 @@
 // (except to tell it the shape of the window).
 
 import { OrthographicCamera, Scene, WebGLRenderer } from 'three';
-import { BRICK, PADDLE_Y, POWER, worldFor } from './config.js';
+import { BRICK, POWER, worldFor } from './config.js';
 import { BLACK, INK, STEEL, WHITE, brickColor } from './colors.js';
 import { TAU, decay, golden, lerp, mix, oklch, smoothstep } from './math.js';
 import { TRICKLE, crackReach, crackWidth, planCracks } from './cracks.js';
@@ -552,7 +552,7 @@ export class View {
       }
     }
 
-    this.paddle.add({ x: game.paddle.x, y: PADDLE_Y + paddleH / 2, w: paddleW, h: paddleH, fill: BLACK });
+    this.paddle.add({ x: game.paddle.x, y: game.paddleY + paddleH / 2, w: paddleW, h: paddleH, fill: BLACK });
 
     for (const { x, y, r, look, size } of game.rocks) {
       drawSprite(spriteFor(visitors, look, size), x, y, r * 2); // always upright, however it moves

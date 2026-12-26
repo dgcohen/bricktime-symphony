@@ -3,7 +3,7 @@
 // and dust. That separation is what makes the game testable in Node.
 
 import {
-  BALL_SPEED, BASE, BRICK, LIVES, PADDLE_MAX_SPEED, PADDLE_Y, POWER, POWER_POINTS, POWER_RADIUS,
+  BALL_SPEED, BASE, BRICK, LIVES, PADDLE_MAX_SPEED, PADDLE_Y, POWER, POWER_POINTS, POWER_RADIUS, tallness,
   ROCK_POINTS, ROCK_RADIUS, ROCK_ZONE, familyOf, worldFor,
 } from './config.js';
 import { LEVELS } from './levels.js';
@@ -77,12 +77,28 @@ export class Game {
   /** Brick rectangles follow from row, column and the size of the world. */
   placeBricks() {
     const pitchX = this.world.w / this.cols;
+    const pitchY = BRICK.pitchY * this.tall;
     for (const b of this.bricks) {
       b.x = b.col * pitchX + BRICK.gap / 2;
-      b.y = this.world.h - BRICK.top - (b.row + 1) * BRICK.pitchY;
+      b.y = this.wallTop - (b.row + 1) * pitchY;
       b.w = pitchX - BRICK.gap;
-      b.h = BRICK.pitchY - BRICK.gap;
+      b.h = pitchY - BRICK.gap;
     }
+  }
+
+  /** The board's height against the one the game was tuned on. */
+  get tall() {
+    return tallness(this.world);
+  }
+
+  /** Where the first row of bricks begins, below the room left for the ball. */
+  get wallTop() {
+    return this.world.h - BRICK.top * this.tall;
+  }
+
+  /** The underside of the paddle, the same share up the board on any window. */
+  get paddleY() {
+    return PADDLE_Y * this.tall;
   }
 
   /**
@@ -113,7 +129,7 @@ export class Game {
   get insideWall() {
     const r = this.ballR;
     const bottom = Math.min(...this.bricks.map((b) => b.y));
-    return this.ball.y + r > bottom && this.ball.y - r < this.world.h - BRICK.top;
+    return this.ball.y + r > bottom && this.ball.y - r < this.wallTop;
   }
 
   /** Put a fresh ball on the paddle. */
@@ -133,7 +149,7 @@ export class Game {
 
   holdBall() {
     this.ball.x = this.paddle.x;
-    this.ball.y = PADDLE_Y + this.settings.paddleH + this.ballR;
+    this.ball.y = this.paddleY + this.settings.paddleH + this.ballR;
   }
 
   launch() {
@@ -161,7 +177,7 @@ export class Game {
 
   get paddleBox() {
     const { paddleW: w, paddleH: h } = this.settings;
-    return { x: this.paddle.x - w / 2, y: PADDLE_Y, w, h };
+    return { x: this.paddle.x - w / 2, y: this.paddleY, w, h };
   }
 
   /** Every power up adds one. It applies to all points. */
@@ -350,7 +366,7 @@ export class Game {
       const v = paddleBounce((ball.x - this.paddle.x) / reach, this.speed);
       ball.vx = v.x;
       ball.vy = v.y;
-      ball.y = Math.max(ball.y, PADDLE_Y + settings.paddleH + this.ballR);
+      ball.y = Math.max(ball.y, this.paddleY + settings.paddleH + this.ballR);
       this.dullBounces = 0;
       this.emit('paddle', { speed, at, x: ball.x });
       this.bouncedUp();
@@ -516,7 +532,7 @@ export class Game {
     const { x, y, vx, vy } = this.ball;
     const r = this.ballR;
     if (this.state !== 'play' || vy >= 0) return x;
-    const t = (y - PADDLE_Y - this.settings.paddleH - r) / -vy;
+    const t = (y - this.paddleY - this.settings.paddleH - r) / -vy;
     const landing = fold(x + vx * Math.max(0, t), r, this.world.w - r);
     return landing - aim * this.settings.paddleW * 0.45;
   }
