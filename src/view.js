@@ -28,7 +28,21 @@ const STEP = 22; // from one to the next: a little less, so that they touch
 const BOUNCE = { height: 1.8, rate: 2.5, period: 7, burst: 1.2 }; // units, hops/second, seconds
 
 export const INTRO = 2.6; // seconds the headline stays
-const TRAIL = 22; // shadows behind a super ball
+
+// THE FIRE behind a powered ball, drawn in square cells like a 16-bit console game.
+const FIRE = {
+  max: 3000, // cells alight at once
+  cell: 3, // side of one cell, in world units; everything snaps to this grid
+  every: 0.5, // world units of flight per flame in a super power up
+  life: 1.6, // seconds the longest flame burns, which sets the length of the trail
+  wave: 20, // how far the tail swings to each side
+  rise: 26, // units/second² that hot gas gains going up
+};
+// White hot, then yellow, orange, red and soot: how a flame cools.
+const HEAT = [
+  oklch(0.97, 0.07, 100), oklch(0.88, 0.17, 92), oklch(0.77, 0.18, 65),
+  oklch(0.65, 0.22, 40), oklch(0.5, 0.18, 28), oklch(0.4, 0.05, 30),
+];
 
 export class View {
   constructor(canvas, calm = false) {
@@ -59,10 +73,11 @@ export class View {
     this.marks = new Marks(this.scene, 160, 4);
     this.pixels = new Batch(this.scene, 'box', 16000, 5); // the visitors, strip by strip
     this.paddle = new Batch(this.scene, 'box', 1, 6); // what you play with stays on top
-    this.balls = new Batch(this.scene, 'ball', TRAIL + 1, 7);
+    this.balls = new Batch(this.scene, 'ball', 1, 7);
     this.lava = new LavaBall(this.scene, 8);
 
     this.dustBatch = new Batch(this.scene, 'box', MAX_GRAINS, 4);
+    this.fireBatch = new Batch(this.scene, 'box', FIRE.max, 4); // over the bricks, under the visitors
     this.clear();
   }
 
@@ -76,7 +91,8 @@ export class View {
     this.lean = 0; // how far each one tips, in radians
     this.solid = 1;
     this.hot = 0; // 1 while a super ball is on, fading to 0 as it ends
-    this.trail = [];
+    this.fire = [];
+    this.flown = null; // where the fire was last lit, and how far the ball had come
     this.party = null; // the super ball being celebrated
   }
 
@@ -293,6 +309,14 @@ export class View {
       g.age += dt;
     }
     this.dust = this.dust.filter((g) => g.age < g.life);
+
+    for (const f of this.fire) {
+      f.age += dt;
+      f.vy += (f.spark ? GRAVITY * 0.6 : FIRE.rise) * dt;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+    }
+    this.fire = this.fire.filter((f) => f.age < f.life);
   }
 
   /** The cracks of one brick, planned the first time they are needed. */
@@ -363,28 +387,70 @@ export class View {
     }
   }
 
-  /** Coloured shadows where the super ball has just been. */
-  drawTrail({ ball, super: on, ballR }) {
-    if (!on || this.calm) {
-      this.trail.length = 0;
+  /**
+   * Light new flames along the way the ball has come since the last frame. Going
+   * by distance, not by time, keeps the trail even at any speed or frame rate.
+   */
+  feedFire({ ball, power, ballR }) {
+    if (!power || this.calm) {
+      this.flown = null;
       return;
     }
-    const last = this.trail.at(-1);
-    if (!last || last.x !== ball.x || last.y !== ball.y) this.trail.push({ x: ball.x, y: ball.y });
-    // Points in between, evenly spaced: at this speed one per frame leaves gaps.
-    const steps = 3;
-    this.trail = this.trail.slice(-Math.ceil(TRAIL / steps) - 1);
-    const shadows = [];
-    for (let k = 1; k < this.trail.length; k++) {
-      const [a, b] = [this.trail[k - 1], this.trail[k]];
-      for (let m = 0; m < steps; m++) shadows.push({ x: lerp(a.x, b.x, m / steps), y: lerp(a.y, b.y, m / steps) });
-    }
-    shadows.slice(-TRAIL).forEach((s, k, all) => {
-      const t = (k + 1) / all.length; // 0 at the tail, 1 at the ball
-      this.balls.add({
-        x: s.x, y: s.y, w: ballR * 2 * lerp(0.35, 1, t), fill: oklch(0.7, 0.17, this.time * 55 + (all.length - k) * 9), alpha: 0.75 * t,
+    const from = this.flown ?? { x: ball.x, y: ball.y, far: 0 };
+    const dx = ball.x - from.x;
+    const dy = ball.y - from.y;
+    const step = Math.hypot(dx, dy);
+    this.flown = { x: ball.x, y: ball.y, far: from.far + step };
+    if (!step) return;
+    const [ux, uy] = [dx / step, dy / step];
+    const count = step / (power === 'super' ? FIRE.every : FIRE.every * 2);
+    // The part of a flame left over is a matter of chance, so none get lost.
+    for (let k = Math.floor(count + Math.random()); k > 0 && this.fire.length < FIRE.max; k--) {
+      const t = Math.random();
+      const side = (Math.random() + Math.random() - 1) * ballR; // mostly near the middle
+      const spark = Math.random() < 0.14;
+      const angle = Math.random() * TAU;
+      const speed = spark ? 50 + Math.random() * 130 : Math.random() * 32;
+      this.fire.push({
+        x: from.x + dx * t - uy * side,
+        y: from.y + dy * t + ux * side,
+        // Sparks fly off sideways and backwards; flames only drift apart.
+        vx: Math.cos(angle) * speed - (spark ? ux * 60 : 0),
+        vy: Math.sin(angle) * speed - (spark ? uy * 60 : 0),
+        nx: -uy, // the way the trail swings: square to the flight
+        ny: ux,
+        far: from.far + step * t,
+        spark,
+        // Fire is hottest in the middle: the edges start out part way cooled.
+        cool: spark ? 0 : (Math.abs(side) / ballR) * 0.45 + Math.random() * 0.12,
+        size: spark ? 1 : 1 + Math.random() * (ballR / FIRE.cell),
+        age: 0,
+        life: FIRE.life * (spark ? 0.3 + 0.5 * Math.random() : 0.35 + 0.65 * Math.random()),
       });
-    });
+    }
+  }
+
+  /**
+   * A TRAVELLING WAVE, sin(k x - w t), swings the trail from side to side. It
+   * grows with age, so the fire leaves the ball straight and whips about at the tail.
+   */
+  drawFire() {
+    const { cell, wave } = FIRE;
+    const snap = (v) => Math.round(v / cell) * cell;
+    // Coolest first, so that the hot core always shows through the redder edges.
+    const heat = (f) => Math.min(HEAT.length - 1, Math.floor((f.cool + (f.age / f.life) * (f.spark ? 0.7 : 1)) * HEAT.length));
+    for (const f of [...this.fire].sort((a, b) => heat(b) - heat(a))) {
+      const t = f.age / f.life;
+      const swing = f.spark ? 0 : Math.sin(f.far * 0.035 - this.time * 9) * wave * Math.min(1, f.age / 0.6);
+      const w = Math.max(1, Math.round(f.size * (1 - t * t))) * cell;
+      this.fireBatch.add({
+        x: snap(f.x + f.nx * swing),
+        y: snap(f.y + f.ny * swing),
+        w,
+        fill: HEAT[heat(f)],
+        alpha: t < 0.75 ? 1 : 0.5,
+      });
+    }
   }
 
   /** Steel: a dark foot, a lit top, brushed lines and a slow band of shine. */
@@ -415,7 +481,7 @@ export class View {
     this.palette = palette;
     this.visitors = visitors;
     const batches = [this.stone, this.metal, this.seasons, this.boxes,
-      this.dustBatch, this.pixels, this.paddle, this.balls];
+      this.dustBatch, this.fireBatch, this.pixels, this.paddle, this.balls];
     // A whole number of pixels per texture cell keeps every cell the same size.
     const cell = Math.max(1, Math.round((textureSize * this.unit) / 2));
     // The page's dots use the same grid as the bricks', converted to CSS pixels.
@@ -565,16 +631,16 @@ export class View {
       drawSprite(icon, t.x, t.y, t.size, 1 - smoothstep((t.age - 1.9) / 0.7));
     }
     if (game.net) this.drawNet(game);
-    this.drawTrail(game);
+    this.feedFire(game);
+    this.drawFire();
     if (game.state !== 'over') {
       this.balls.add({ x: game.ball.x, y: game.ball.y, w: game.ballR * 2, fill: BLACK });
     }
     if (this.hot > 0 && game.state !== 'over') {
-      // Three colours a third of the wheel apart, turning together. It darkens to
-      // the everyday black as the time runs out.
+      // Molten, in the colours of its own fire. It darkens to the everyday black as
+      // the time runs out.
       const seconds = this.calm ? 1 : this.time;
-      const colors = [0, 1, 2].map((k) => oklch([0.62, 0.8, 0.72][k], 0.19, seconds * 55 + k * 120));
-      this.lava.show(game.ball.x, game.ball.y, game.ballR, this.hot, seconds * 1.6, colors);
+      this.lava.show(game.ball.x, game.ball.y, game.ballR, this.hot, seconds * 1.6, [HEAT[3], HEAT[1], HEAT[2]]);
     } else {
       this.lava.hide();
     }

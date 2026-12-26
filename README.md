@@ -67,7 +67,7 @@ When the last brick breaks, the next level starts at once around the moving ball
 
 Bricks marked **?** hide a visitor. The pattern on the brick tells you the season, so it is always one of two. The visitors you hit pile up on the right, as long as they are all of **the same family**. The higher the stack, the more it wobbles. A different one breaks it (oh no!) and starts a new one. Each is worth more the higher the stack.
 
-- **3 of the same: power up.** For 8 seconds the ball is bigger, glows like a lava lamp and flies more than twice as fast. Visitors pay double, and it breaks stone at a touch, and bounces off a solid floor, so it cannot be lost. Wrong visitors do not knock the stack down while it lasts.
+- **3 of the same: power up.** For 8 seconds the ball is bigger, glows like a lava lamp, trails fire and sparks and flies more than twice as fast. Visitors pay double, and it breaks stone at a touch, and bounces off a solid floor, so it cannot be lost. Wrong visitors do not knock the stack down while it lasts.
 - **6 of the same: super power up.** For 12 seconds it is bigger and faster still, and slices through everything except metal.
 
 You can still hit the ball with the paddle. The bright part of the floor shows the time left. It ends safely: the ball shrinks and slows to normal, and the floor only opens after its next bounce upwards. Every power up pays a bonus and raises the score multiplier by one, which applies to all points.
