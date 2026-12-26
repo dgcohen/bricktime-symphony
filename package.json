@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "app:html": "vite build --mode app --outDir app/assets/web",
     "preview": "vite preview",
     "test": "vitest run",
     "starters": "node scripts/starters.js",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
     "vitest": "^5.1.2"
   }
 }

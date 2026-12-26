@@ -3,11 +3,11 @@
 
 import { OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { BRICK, PADDLE_Y, POWER, worldFor } from './config.js';
-import { BLACK, CRATER, INK, METAL, ROCK, WHITE, brickColor } from './colors.js';
-import { TAU, decay, lerp, mix, oklch, rotate, smoothstep } from './math.js';
+import { BLACK, INK, STEEL, WHITE, brickColor } from './colors.js';
+import { TAU, decay, lerp, mix, oklch, smoothstep } from './math.js';
 import { TRICKLE, crackReach, crackWidth, planCracks } from './cracks.js';
 import { Batch, LavaBall, Marks } from './shapes.js';
-import { ROWS, pattern, pixelOf } from './seasons.js';
+import { MOTIF_SHARE, seasonColors } from './seasons.js';
 import { spriteFor } from './sprites.js';
 
 const MAX_GRAINS = 8000;
@@ -22,8 +22,9 @@ const HEAD = 26; // size of a character in the stack
 const DROP = 0.2; // seconds a new one takes to land
 const STEP = 22; // from one to the next: a little less, so that they touch
 
-/** How many square pixels fit side by side when ROWS of them fill the height. */
-const squares = (w, h) => Math.max(6, Math.round((w / h) * ROWS));
+// THE ? BRICKS BOUNCE, gently and never quite together: |sin| rises and falls
+// like a ball, with a flat-footed moment at the bottom of every hop.
+const BOUNCE = { height: 1.8, rate: 1.5 }; // world units, and hops per second
 
 export const INTRO = 2.6; // seconds the headline stays
 const TRAIL = 22; // shadows behind a super ball
@@ -34,7 +35,11 @@ export class View {
     this.time = 0; // seconds of animation, standing still while paused
     this.cracks = new WeakMap(); // forgets a brick's cracks when the brick is gone
     this.canvas = canvas;
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, stencil: false });
+    // MSAA costs a lot of memory bandwidth on a phone and buys little here: almost
+    // every pixel belongs to a box whose edges span() has already snapped to whole
+    // device pixels. Keep it only where there are few device pixels to hide steps.
+    const dense = window.devicePixelRatio > 1.5;
+    this.renderer = new WebGLRenderer({ canvas, antialias: !dense, alpha: true, stencil: false });
     // Clear to fully transparent: the dotted background is the page's own, so it
     // runs on without a seam behind the score line and the board.
     this.renderer.setClearColor(0x000000, 0);
@@ -44,15 +49,19 @@ export class View {
     // same size everywhere. resize() sets the edges.
     this.camera = new OrthographicCamera(0, 1, 1, 0, -1, 1);
 
-    this.boxes = new Batch(this.scene, 'box', 12000, 0);
-    this.marks = new Marks(this.scene, 160, 1);
-    this.rocks = new Batch(this.scene, 'rock', 160, 2);
-    this.pixels = new Batch(this.scene, 'box', 16000, 3); // the visitors, strip by strip
-    this.paddle = new Batch(this.scene, 'box', 1, 4); // what you play with stays on top
-    this.balls = new Batch(this.scene, 'ball', TRAIL + 1, 5);
-    this.lava = new LavaBall(this.scene, 6);
+    // One batch per look, because each compiles its own shader. Stone, steel and
+    // the ? bricks go first, so that cracks and the carved frame land on top.
+    this.stone = new Batch(this.scene, 'box', 200, 0, 'stone');
+    this.metal = new Batch(this.scene, 'box', 200, 1, 'metal');
+    this.seasons = new Batch(this.scene, 'box', 200, 2, 'season');
+    this.boxes = new Batch(this.scene, 'box', 12000, 3);
+    this.marks = new Marks(this.scene, 160, 4);
+    this.pixels = new Batch(this.scene, 'box', 16000, 5); // the visitors, strip by strip
+    this.paddle = new Batch(this.scene, 'box', 1, 6); // what you play with stays on top
+    this.balls = new Batch(this.scene, 'ball', TRAIL + 1, 7);
+    this.lava = new LavaBall(this.scene, 8);
 
-    this.dustBatch = new Batch(this.scene, 'box', MAX_GRAINS, 1);
+    this.dustBatch = new Batch(this.scene, 'box', MAX_GRAINS, 4);
     this.clear();
   }
 
@@ -77,10 +86,16 @@ export class View {
     // `scale` = screen pixels per world unit. The smaller of the two ratios is
     // the largest one that still fits both ways.
     const scale = Math.min(width / world.w, height / world.h);
-    const ratio = Math.min(window.devicePixelRatio, 3); // true screen pixels keep the fine dots crisp
+    // Two device pixels per CSS pixel is enough for the fine dots, which are one
+    // device pixel wide at any ratio. A phone reporting 3 would otherwise draw
+    // 2.25 times as many pixels for no visible gain.
+    const ratio = Math.min(window.devicePixelRatio, 2);
     this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(Math.round(world.w * scale), Math.round(world.h * scale));
-    this.unit = scale * ratio;
+    this.cssWidth = Math.round(world.w * scale);
+    this.cssHeight = Math.round(world.h * scale);
+    this.renderer.setSize(this.cssWidth, this.cssHeight);
+    this.scale = scale; // CSS pixels per world unit
+    this.unit = scale * ratio; // device pixels per world unit
 
     this.camera.right = world.w;
     this.camera.top = world.h;
@@ -102,12 +117,13 @@ export class View {
    */
   burst(event, share = 1) {
     const { type, x, y, w, h, hit } = event;
-    const isRock = type === 'rock';
-    const sprite = isRock && spriteFor(this.visitors, event.look, event.size);
-    const base = isRock ? ROCK : brickColor(event, this.palette);
-    const radius = w / 1.5; // rocks report 1.5 times their radius
-    const wide = isRock ? radius * 2 : w;
-    const high = isRock ? radius * 2 : h;
+    const visitor = type === 'rock';
+    const sprite = visitor ? spriteFor(this.visitors, event.look, event.size) : null;
+    const base = sprite ? null : brickColor(event, this.palette);
+    // A visitor reports one and a half times its radius, so its drawing is a
+    // little wider than that; a brick is simply as wide as it looks.
+    const wide = visitor ? (w / 1.5) * 2 : w;
+    const high = visitor ? (w / 1.5) * 2 : h;
     const cols = Math.max(1, Math.round(wide / GRAIN));
     const rows = Math.max(1, Math.round(high / GRAIN));
 
@@ -123,10 +139,13 @@ export class View {
       const dy = ((Math.floor(k / cols) + 0.5) / rows - 0.5) * high;
       // Visitors crumble in their own colours: look up the pixel under this grain.
       const perPixel = sprite && sprite.across / wide;
+      // A ? brick crumbles in its season's two colours, in roughly the mix the
+      // pattern showed. Which grain is which no longer has to match the pattern:
+      // at one or two pixels across, nobody can tell.
       const tint = sprite ? sprite.colorAt(dx * perPixel, dy * perPixel)
-        : event.kind === '*' ? pixelOf(event.season, squares(wide, high), Math.floor((dx / wide + 0.5) * squares(wide, high)), Math.floor((0.5 - dy / high) * ROWS))
+        : event.kind === '*' ? seasonColors(event.season)[Math.random() < MOTIF_SHARE ? 1 : 0]
           : base;
-      if (!tint || (isRock && !sprite && Math.hypot(dx, dy) > radius)) continue; // outside the shape
+      if (!tint) continue; // a see-through pixel of the drawing
 
       const px = x + dx;
       const py = y + dy;
@@ -322,7 +341,8 @@ export class View {
   /** The characters hit in a row, piled up on the floor at the right. */
   drawStack({ stack: { family, count } }, drawSprite) {
     this.high = count;
-    const icon = spriteFor(family, 0, 1) ?? spriteFor('snowmen', 0, 1);
+    if (!count) return; // nothing piled up yet, and so no family to draw
+    const icon = spriteFor(family, 0, 1);
     for (let k = 0; k < count; k++) {
       const { x, y } = this.tower(k);
       drawSprite(icon, x, y, HEAD);
@@ -366,13 +386,10 @@ export class View {
     });
   }
 
-  /** Plain steel: cool gray, a little lighter at the top. */
+  /** Steel: a dark foot, a lit top, brushed lines and a slow band of shine. */
   drawMetal(left, low, w, h) {
-    const alpha = this.solid;
-    this.boxes.add({ x: left + w / 2, y: low + h / 2, w, h, fill: INK, alpha });
-    const band = (h - 1.6) / METAL.length;
-    METAL.forEach((fill, k) => {
-      this.boxes.add({ x: left + w / 2, y: low + 0.8 + (k + 0.5) * band, w: w - 1.6, h: band + 0.05, fill, alpha });
+    this.metal.add({
+      x: left + w / 2, y: low + h / 2, w, h, fill: STEEL.low, shade: STEEL.high, border: INK, line: 0.8, alpha: this.solid,
     });
   }
 
@@ -396,16 +413,23 @@ export class View {
     const { paddleW, paddleH, texture, textureStrength, textureSize, backdrop, palette, visitors } = game.settings;
     this.palette = palette;
     this.visitors = visitors;
-    const batches = [this.boxes, this.dustBatch, this.rocks, this.pixels, this.paddle, this.balls];
+    const batches = [this.stone, this.metal, this.seasons, this.boxes,
+      this.dustBatch, this.pixels, this.paddle, this.balls];
     // A whole number of pixels per texture cell keeps every cell the same size.
     const cell = Math.max(1, Math.round((textureSize * this.unit) / 2));
     // The page's dots use the same grid as the bricks', converted to CSS pixels.
-    const page = document.documentElement.style;
-    page.setProperty('--cell', `${cell / this.renderer.getPixelRatio()}px`);
-    page.setProperty('--dots', `${backdrop}%`);
+    // Writing them every frame would ask the browser to re-check the whole page,
+    // so only say anything when they have actually moved.
+    const dots = `${cell / this.renderer.getPixelRatio()}px ${backdrop}%`;
+    if (dots !== this.dots) {
+      const page = document.documentElement.style;
+      page.setProperty('--cell', `${cell / this.renderer.getPixelRatio()}px`);
+      page.setProperty('--dots', `${backdrop}%`);
+      this.dots = dots;
+    }
 
     const { width, height } = this.canvas;
-    for (const batch of batches) batch.begin(width, height, texture, cell);
+    for (const batch of batches) batch.begin(width, height, texture, cell, this.time);
     this.marks.begin(this.solid);
 
     // One rule for every surface. The fill is solid; only the dots
@@ -429,6 +453,10 @@ export class View {
       (Math.round((start - half) * per) + after) / per,
       (Math.round((start + length + half) * per) - before) / per,
     ];
+
+    // |sin| rises and falls like a ball and sits flat for a moment at the bottom.
+    // The phase comes from where the brick is, so neighbours are never in step.
+    const bounce = (phase) => Math.abs(Math.sin(this.time * Math.PI * BOUNCE.rate + phase)) * BOUNCE.height;
 
     const { party } = this;
     this.hot = game.super ? Math.min(1, game.super.left / 1.5) : 0;
@@ -467,52 +495,66 @@ export class View {
         this.drawMetal(left, low + lift, right - left, high - low);
         continue;
       }
-      this.boxes.add({
-        x, y: y + lift, w: right - left, h: high - low, ...paint(color), alpha: this.solid,
+      // A ? BRICK is one shape: the shader draws its season's pattern inside, and
+      // it hops on the spot. Snap the hop to whole pixels, as span() does for the
+      // edges, or the top and bottom would blur as it moves.
+      if (b.kind === '*') {
+        const [back, motif] = seasonColors(b.season);
+        if (!this.calm) lift += Math.round(bounce(b.row * 1.7 + b.col * 0.9) * perY) / perY;
+        this.seasons.add({
+          x,
+          y: y + lift,
+          w: right - left,
+          h: high - low,
+          fill: mix(back, color, wild),
+          shade: mix(motif, color, wild),
+          border: color,
+          line: 1,
+          seed: b.season,
+          alpha: this.solid,
+        });
+        this.marks.add(x, y + lift, b.h * 0.62);
+        continue;
+      }
+      // Stone crumbles: the shader dithers a blotchy rock face between the two
+      // tones. It needs more contrast than the fine dots do, or the dither has
+      // nothing to spread out.
+      const isStone = b.kind === '#' || b.kind === '@';
+      (isStone ? this.stone : this.boxes).add({
+        x,
+        y: y + lift,
+        w: right - left,
+        h: high - low,
+        ...paint(color),
+        ...(isStone && { shade: mix(color, INK, 0.34) }),
+        seed: b.row * 31 + b.col * 7 + 1,
+        alpha: this.solid,
       });
       if (b.kind === '@') { // a carved frame marks the hardest stone
         const pale = mix(color, WHITE, 0.3);
-        this.boxes.add({ x, y: y + lift, w: right - left - 5, h: high - low - 5, ...paint(color), border: pale });
+        const inner = { w: right - left - 5, h: high - low - 5 };
+        // Four bars, not one box: a filled box would hide the rock behind it.
+        for (const [dx, dy, w, h] of [
+          [0, inner.h / 2, inner.w, 1], [0, -inner.h / 2, inner.w, 1],
+          [inner.w / 2, 0, 1, inner.h], [-inner.w / 2, 0, 1, inner.h],
+        ]) this.boxes.add({ x: x + dx, y: y + lift + dy, w, h, fill: pale });
       }
       for (const crack of cracks) {
         this.drawCracks(crack, left + 1, low + lift + 1, color);
         this.shed(b, crack);
       }
-      // The bricks that hide a visitor: the pattern of its season and a black question mark.
-      if (b.kind === '*') {
-        const cols = squares(b.w, b.h);
-        const w = (right - left - 2) / cols;
-        const tall = (high - low - 2) / ROWS;
-        for (const { row, from, n, color: own } of pattern(b.season, cols)) {
-          this.boxes.add({
-            x: left + 1 + (from + n / 2) * w, y: high - 1 - (row + 0.5) * tall + lift, w: n * w + 0.05, h: tall + 0.05,
-            ...paint(mix(own, color, wild)), line: 0, origin: { x, y: y + lift }, alpha: this.solid,
-          });
-        }
-        this.marks.add(x, y + lift, b.h * 0.62);
-      }
     }
 
     this.paddle.add({ x: game.paddle.x, y: PADDLE_Y + paddleH / 2, w: paddleW, h: paddleH, fill: BLACK });
 
-    for (const rock of game.rocks) {
-      const { x, y, r, angle, seed } = rock;
-      const sprite = spriteFor(visitors, rock.look, rock.size);
-      if (sprite) {
-        drawSprite(sprite, x, y, r * 2); // always upright, however it moves
-        continue;
-      }
-      this.rocks.add({ x, y, w: r * 2, ...paint(ROCK), angle, seed, bumpy: 0.17 });
-      for (const [cx, cy, cr] of [[0.35, 0.2, 0.24], [-0.3, -0.3, 0.18], [-0.2, 0.42, 0.13]]) {
-        const p = rotate(cx * r, cy * r, angle); // craters turn with the rock
-        this.rocks.add({ x: x + p.x, y: y + p.y, w: cr * 2 * r, fill: CRATER, angle, seed: seed + 3, bumpy: 0.1 });
-      }
+    for (const { x, y, r, look, size } of game.rocks) {
+      drawSprite(spriteFor(visitors, look, size), x, y, r * 2); // always upright, however it moves
     }
 
     if (game.settings.powers) this.drawStack(game, drawSprite);
     for (const t of this.tossed) {
       if (t.age < 0) continue;
-      const icon = spriteFor(t.family, 0, 1) ?? spriteFor('snowmen', 0, 1);
+      const icon = spriteFor(t.family, 0, 1);
       drawSprite(icon, t.x, t.y, t.size, 1 - smoothstep((t.age - 1.9) / 0.7));
     }
     if (game.net) this.drawNet(game);

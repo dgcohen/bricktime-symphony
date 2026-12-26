@@ -10,16 +10,16 @@ import {
   PlaneGeometry, RedFormat, ShaderMaterial, Vector2, Vector3,
 } from 'three';
 import { TAU } from './math.js';
-import { PATTERN_NAMES, patternBytes, patternIndex } from './patterns.js';
+import { DITHER_ROW, PATTERN_ROWS, patternBytes, patternIndex } from './patterns.js';
 
-const patterns = new DataTexture(patternBytes(), 8, 8 * PATTERN_NAMES.length, RedFormat);
+const patterns = new DataTexture(patternBytes(), 8, 8 * PATTERN_ROWS, RedFormat);
 patterns.needsUpdate = true;
 
 const vertexShader = /* glsl */ `
   attribute vec2 iPos;
   attribute vec2 iOrigin;  // where the texture starts: the middle of the whole object
   attribute vec2 iSize;
-  attribute vec4 iStyle;   // x: rotation, y: seed, z: bumpiness, w: border width
+  attribute vec3 iStyle;   // x: rotation, y: a seed or a season, z: border width
   attribute vec3 iFill;
   attribute vec3 iShade;   // second texture colour
   attribute vec3 iBorder;
@@ -36,21 +36,15 @@ const vertexShader = /* glsl */ `
   flat varying vec3 vShade;
   flat varying vec3 vBorder;
   flat varying float vAlpha;
-
-  // Repeatable pseudo-random number in 0..1. sin() of a big number changes
-  // wildly for small input changes; fract() keeps only the noisy digits.
-  float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+  flat varying float vTrait;  // a seed for stone, a season for ? bricks
 
   void main() {
     // position.xy is on the unit outline; position.z numbers the corner, with
-    // 0 for the middle. Rocks push each corner in or out: hash is 0..1, so
-    // (hash - 0.5) * 2 is -1..1.
-    float corner = position.z;
-    float bump = (hash(corner + iStyle.y * 17.0) - 0.5) * 2.0 * iStyle.z;
-    vec2 p = position.xy * iSize * (1.0 + bump);
+    // 0 for the middle, which is how the disc knows its own centre.
+    vec2 p = position.xy * iSize;
 
     vLocal = p;
-    vRadial = min(corner, 1.0);
+    vRadial = min(position.z, 1.0);
     vHalf = iSize * 0.5;
 
     // Rotation matrix. GLSL lists it column by column.
@@ -62,17 +56,20 @@ const vertexShader = /* glsl */ `
     // starts the same way on each one. Clip space is -1..1; * 0.5 + 0.5 is 0..1.
     vec4 o = projectionMatrix * modelViewMatrix * vec4(iOrigin, 0.0, 1.0);
     vOrigin = floor((o.xy * 0.5 + 0.5) * uPixels);
-    vBorderWidth = iStyle.w;
+    vBorderWidth = iStyle.z;
     vFill = iFill;
     vShade = iShade;
     vBorder = iBorder;
     vAlpha = iAlpha;
+    vTrait = iStyle.y;
   }`;
 
 const fragmentShader = /* glsl */ `
   uniform sampler2D uPatterns;
   uniform int uPattern;
   uniform float uCell;     // width of one texture cell, in whole pixels
+  uniform float uTime;     // seconds, for the shimmer on steel
+  uniform vec2 uPixels;    // size of the drawing buffer
   varying vec2 vLocal;
   varying float vRadial;
   flat varying vec2 vHalf;
@@ -82,13 +79,90 @@ const fragmentShader = /* glsl */ `
   flat varying vec3 vShade;
   flat varying vec3 vBorder;
   flat varying float vAlpha;
+  flat varying float vTrait;
+
+  /** One cell of one 8 x 8 tile in the stack. */
+  float tile(ivec2 cell, int row) {
+    return texelFetch(uPatterns, ivec2(cell.x, cell.y + 8 * row), 0).r;
+  }
+
+#if LOOK == 1
+  float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+  /**
+   * VALUE NOISE: a random number at every whole coordinate, blended smoothly in
+   * between. Two of them at different scales give rock its blotches and its grain.
+   */
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f); // smoothstep, so the joins do not show
+    return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), u.x),
+               mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), u.x), u.y);
+  }
+#endif
+
+#if LOOK == 3
+  /**
+   * THE FOUR SEASONS, drawn by arithmetic on a grid of square cells. x counts
+   * from the middle of the brick, so both ends match however wide it is, and y
+   * from the top. Each returns 1 where the second colour goes.
+   */
+  float seasonBit(float which, vec2 p) {
+    if (which < 0.5) {
+      // WINTER: six-pointed flakes on a lattice, every other row half a step along.
+      float sx = mod(p.x + 3.0 * floor(p.y / 4.0), 6.0);
+      return step(abs(sx - 2.0) + abs(mod(p.y, 4.0) - 1.0), 1.0);
+    }
+    if (which < 1.5) {
+      // SPRING: a picnic cloth. Two sets of lines crossing, one wider than the other.
+      return min(1.0, step(mod(p.x, 5.0), 1.5) + step(mod(p.y, 3.0), 0.5));
+    }
+    if (which < 2.5) {
+      // SUMMER: ripples on water, short dashes that shift along row by row.
+      return step(mod(p.y, 2.0), 0.5) * step(mod(p.x + 3.0 * mod(floor(p.y / 2.0), 2.0), 6.0), 2.9);
+    }
+    // FALL: chevrons, pointing the way the leaves come down.
+    return step(mod(abs(mod(p.x, 12.0) - 6.0) + p.y + 12.0, 7.0), 1.5);
+  }
+#endif
 
   void main() {
-    // Which of the 8 x 8 cells is this pixel in? "& 7" keeps the lowest three
-    // bits: the same as mod 8, and it also works for negative numbers.
-    ivec2 cell = ivec2(floor((gl_FragCoord.xy - vOrigin) / uCell)) & 7;
-    float bit = texelFetch(uPatterns, ivec2(cell.x, cell.y + 8 * uPattern), 0).r;
-    vec3 color = mix(vFill, vShade, step(0.5, bit));
+    // Which cell is this pixel in? "& 7" keeps the lowest three bits: the same as
+    // mod 8, and it also works for negative numbers.
+    vec2 grid = floor((gl_FragCoord.xy - vOrigin) / uCell);
+    ivec2 cell = ivec2(grid) & 7;
+    vec3 color;
+
+#if LOOK == 1
+    // DUSTY STONE. A blotchy field, coarse and fine together, then cut in two by
+    // the ORDERED DITHER: comparing it against each cell's own threshold turns a
+    // smooth shade into a spray of dots, the way a 1-bit paint program had to.
+    float rock = noise(grid / 8.0 + vTrait) * 0.7 + noise(grid / 2.5 + vTrait * 3.0) * 0.3;
+    color = mix(vFill, vShade, step(tile(cell, DITHER_ROW), rock * 1.5 - 0.25));
+    // GRIT: scattered darker specks, one cell each, as if it were already crumbling.
+    color = mix(color, vBorder, step(0.9, hash2(grid + vTrait * 7.0)) * 0.7);
+
+#elif LOOK == 2
+    // STEEL. A soft ramp up the face, with every other row of cells a touch
+    // darker, the way brushed metal catches the light in fine lines.
+    float up = vLocal.y / vHalf.y + 0.5;
+    color = mix(vFill, vShade, up) * (1.0 - 0.05 * mod(grid.y, 2.0));
+    // A SHIMMER that crosses the whole wall, not each brick, so it goes by the
+    // position on screen: one narrow band of light, sweeping slowly.
+    float band = fract((gl_FragCoord.x + gl_FragCoord.y * 0.55) / uPixels.x - uTime * 0.16);
+    color += smoothstep(0.88, 1.0, 1.0 - abs(band - 0.5) * 2.0) * 0.22;
+
+#elif LOOK == 3
+    // A ? BRICK. Cells are square: as many across as fit beside the seven down.
+    vec2 unit = vLocal / vHalf * 0.5 + 0.5; // 0..1 across the brick
+    float cols = max(6.0, floor(vHalf.x / vHalf.y * 7.0 + 0.5));
+    vec2 p = floor(vec2(unit.x * cols - cols * 0.5, (1.0 - unit.y) * 7.0));
+    color = mix(vFill, vShade, seasonBit(vTrait, p));
+
+#else
+    // The fill is solid; only the dots are tinted, part of the way towards ink.
+    color = mix(vFill, vShade, step(0.5, tile(cell, uPattern)));
+#endif
 
     // STRAIGHT BORDER: distance to the nearest edge, less than the border width.
     #if IS_BOX == 1
@@ -109,12 +183,18 @@ const boxOutline = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
 const discOutline = (n) =>
   Array.from({ length: n }, (_, i) => [Math.cos((i / n) * TAU) / 2, Math.sin((i / n) * TAU) / 2]);
 
-const OUTLINES = { box: boxOutline, rock: discOutline(12), ball: discOutline(40) };
-const LAYOUT = { iPos: 2, iOrigin: 2, iSize: 2, iStyle: 4, iFill: 3, iShade: 3, iBorder: 3, iAlpha: 1 };
+const OUTLINES = { box: boxOutline, ball: discOutline(40) };
+/** What the fragment shader paints inside the outline. */
+const LOOKS = { plain: 0, stone: 1, metal: 2, season: 3 };
+const LAYOUT = { iPos: 2, iOrigin: 2, iSize: 2, iStyle: 3, iFill: 3, iShade: 3, iBorder: 3, iAlpha: 1 };
 
 export class Batch {
-  /** @param {'box'|'rock'|'ball'} shape @param {number} capacity most shapes per frame */
-  constructor(scene, shape, capacity, order) {
+  /**
+   * @param {'box'|'ball'} shape the outline
+   * @param {number} capacity most shapes per frame
+   * @param {keyof LOOKS} look how the inside is painted
+   */
+  constructor(scene, shape, capacity, order, look = 'plain') {
     const outline = OUTLINES[shape];
     const n = outline.length;
 
@@ -137,12 +217,13 @@ export class Batch {
     this.material = new ShaderMaterial({
       vertexShader,
       fragmentShader,
-      defines: { IS_BOX: shape === 'box' ? 1 : 0 },
+      defines: { IS_BOX: shape === 'box' ? 1 : 0, LOOK: LOOKS[look], DITHER_ROW },
       uniforms: {
         uPatterns: { value: patterns },
         uPixels: { value: new Vector2(1, 1) },
         uPattern: { value: 0 },
         uCell: { value: 1 },
+        uTime: { value: 0 },
       },
       transparent: true, // only dust uses it, but it keeps one drawing order
       depthTest: false, // flat artwork: later simply covers earlier
@@ -154,23 +235,24 @@ export class Batch {
     scene.add(mesh);
   }
 
-  /** The same texture for every shape in the batch. */
-  begin(width, height, texture, cell) {
+  /** The same texture and the same clock for every shape in the batch. */
+  begin(width, height, texture, cell, time) {
     const u = this.material.uniforms;
     u.uPixels.value.set(width, height);
     u.uPattern.value = patternIndex(texture);
     u.uCell.value = cell;
+    u.uTime.value = time;
     this.count = 0;
   }
 
   /** Colours are [r, g, b] in linear light, as made by oklch(). */
-  add({ x, y, w, h = w, fill, shade = fill, border = fill, line = 0, seed = 1, bumpy = 0, angle = 0, alpha = 1, origin }) {
+  add({ x, y, w, h = w, fill, shade = fill, border = fill, line = 0, seed = 1, angle = 0, alpha = 1, origin }) {
     if (this.count >= this.capacity) return;
     const i = this.count++;
     this.data.iPos.setXY(i, x, y);
     this.data.iOrigin.setXY(i, origin?.x ?? x, origin?.y ?? y);
     this.data.iSize.setXY(i, w, h);
-    this.data.iStyle.setXYZW(i, angle, seed, bumpy, line);
+    this.data.iStyle.setXYZ(i, angle, seed, line);
     this.data.iFill.setXYZ(i, ...fill);
     this.data.iShade.setXYZ(i, ...shade);
     this.data.iBorder.setXYZ(i, ...border);

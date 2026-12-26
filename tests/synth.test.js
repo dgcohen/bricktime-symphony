@@ -170,7 +170,7 @@ describe('tuning', () => {
 });
 
 describe('visitors', () => {
-  const families = [...FAMILIES, 'cookies', 'rocks'];
+  const families = [...FAMILIES, 'rocks']; // 'rocks' is the fallback voice
   const run = (family, extra = {}, event = {}) =>
     voicesFor({ type: 'rock', speed: 300, size: 2, stack: 1, family, ...event }, { settings: { ...defaultSettings(), detune: 0, ...extra }, random: rng(4) });
 

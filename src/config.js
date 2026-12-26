@@ -99,7 +99,7 @@ export const CHOICES = {
     value: 'mixed',
     options: {
       mixed: 'By season', snowmen: 'Snowmen', penguins: 'Penguins', flowers: 'Flowers', bluebirds: 'Bluebirds',
-      suns: 'Suns', coconuts: 'Coconuts', pumpkins: 'Pumpkins', ghosts: 'Ghosts', cookies: 'Cookies', rocks: 'Plain rocks',
+      suns: 'Suns', coconuts: 'Coconuts', pumpkins: 'Pumpkins', ghosts: 'Ghosts',
     },
   },
   scale: {

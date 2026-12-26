@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Bricktime",
+    "slug": "bricktime",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "scheme": "bricktime",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#ececea",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "com.example.bricktime",
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "infoPlist": {
+        "UIStatusBarHidden": true,
+        "UIViewControllerBasedStatusBarAppearance": false
+      }
+    },
+    "android": {
+      "package": "com.example.bricktime",
+      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#ececea" }
+    }
+  }
+}

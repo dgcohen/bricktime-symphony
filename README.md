@@ -1,6 +1,8 @@
 # Bricktime
 
-A full-window brick-and-paddle game on a light dotted background, in the spirit of classic Mac shareware: long thin bricks in dozens of muted tones, straight edges and one faint dot texture over everything. Hit three of the same in a row for a power up, six for a super power up. Hit a brick from its end and the ball slices through, then rattles about inside the gap. Every brick marked **?** shows a season and hides one of its two visitors: a snowman or penguin in winter, a flower or bluebird in spring, a sun or coconut in summer, a pumpkin or ghost in fall. The ball always slices right through them, and they split into smaller ones. Any that drift off the side of the screen are gone for good.
+**[Play it](https://dgcohen.github.io/bricktime/)**
+
+A full-window brick-and-paddle game on a light dotted background, in the spirit of classic Mac shareware: long thin bricks in dozens of muted tones, straight edges and one faint dot texture over everything. Behind it all, a new city every level, with two or three landmarks you might know hidden among the buildings, and now and then somewhere else entirely: Mars, or a salt marsh. Hit three of the same in a row for a power up, six for a super power up. Hit a brick from its end and the ball slices through, then rattles about inside the gap. Every brick marked **?** shows a season and hides one of its two visitors: a snowman or penguin in winter, a flower or bluebird in spring, a sun or coconut in summer, a pumpkin or ghost in fall. The ball always slices right through them, and they split into smaller ones. Any that drift off the side of the screen are gone for good.
 
 Built with [three.js](https://threejs.org) and [Vite](https://vite.dev). Plain modern JavaScript, no framework.
 
@@ -20,25 +22,14 @@ Open the address it prints (usually http://localhost:5173). Edits show up as you
 | `npm run dev` | Development server with live reload |
 | `npm test` | Tests, including an autopilot that plays every level to the end |
 | `npm run build` | Makes the finished site in `dist/` |
+| `npm run app:html` | Builds the whole game into one file for the phone app |
 | `npm run check` | Test, build, then open the finished site: do this before you push |
 
-## Put it on GitHub Pages
+## Deploying
 
-1. Make an empty repository on GitHub. Any name works.
-2. In the repository, open **Settings > Pages** and set **Source** to **GitHub Actions**.
-3. Push the code to `main`:
+The game is live at <https://dgcohen.github.io/bricktime/>.
 
-```sh
-git init -b main
-git add .
-git commit -m "First version"
-git remote add origin https://github.com/YOU/YOUR-REPO.git
-git push -u origin main
-```
-
-`.github/workflows/deploy.yml` then tests, builds and publishes. The game appears at `https://YOU.github.io/YOUR-REPO/`, and every later push to `main` updates it. If the tests fail, the old version stays up.
-
-If the first run failed because Pages was not switched on yet, do step 2, then re-run it from the **Actions** tab.
+Every push to `main` runs `.github/workflows/deploy.yml`, which tests, builds and publishes. If the tests fail, the old version stays up. To rebuild without a commit, re-run the workflow from the **Actions** tab.
 
 There is no repository name to configure: `base: './'` in `vite.config.js` makes all links relative.
 
@@ -52,6 +43,10 @@ Once it is on GitHub Pages, the game can open in its own window, like any other 
 
 The name, colors and icons come from `public/app.webmanifest`. It needs a connection to start; there is no offline mode.
 
+## On the App Store
+
+`app/` wraps the same game, unchanged, for TestFlight and the App Store, built with [Expo](https://expo.dev) and EAS. `npm run app:html` packs the whole game into one self-contained file that travels inside it, so that one plays with no connection at all. See [app/README.md](app/README.md).
+
 ## Controls
 
 | Input | Action |
@@ -62,7 +57,7 @@ The name, colors and icons come from `public/app.webmanifest`. It needs a connec
 | P or Esc | Pause |
 | F | Full screen |
 
-The settings button (top right) opens a panel for brick colors, texture (style, strength, size), background dots, city strength, paddle width and height, ball size, speed, slicing, the stack and power ups, visitors (by season, just one kind, or plain rocks) and sound (volume, music, hits, notes, detune, material, ring, hardness, hollow body, chirps, reverb, echo and room size). Changes show immediately and are remembered between visits. Starting values and ranges are in `src/config.js`.
+The settings button (top right) opens a panel for brick colors, texture (style, strength, size), background dots, city strength, paddle width and height, ball size, speed, slicing, the stack and power ups, visitors (by season or just one kind) and sound (volume, music, hits, notes, detune, material, ring, hardness, hollow body, chirps, reverb, echo and room size). Changes show immediately and are remembered between visits. Starting values and ranges are in `src/config.js`.
 
 ## Levels run on
 
@@ -145,7 +140,8 @@ MIDI channel 1 is bass, 2 pads, 3 melody, 4 arpeggio, 10 drums; other channels r
 | `src/cracks.js` | Cracks that fork and spread through stone bricks |
 | `src/city.js` | The random pixel city in the background |
 | `src/lettering.js` | Points, counts and headlines in stretching letters |
-| `src/seasons.js` | The patterns on the ? bricks |
+| `src/seasons.js` | The colours of the ? bricks; the shader draws their patterns |
+| `src/landmarks.js` | Fifty-one landmarks, as pixel drawings |
 | `src/sprites.js` | The visitors, as small pixel drawings you can edit |
 | `src/patterns.js` | The 8 x 8 textures |
 | `src/colors.js` | The color palettes |
@@ -170,14 +166,18 @@ MIDI channel 1 is bass, 2 pads, 3 melody, 4 arpeggio, 10 drums; other channels r
 | Dot product and reflection | Bouncing | `reflect` |
 | Polar coordinates | Steering with the paddle | `paddleBounce` |
 | Swept collision, Minkowski sum | Fast balls never skip through thin bricks | `sweepBox` |
-| Quadratic formula | When a ball meets a rock | `sweepCircle` |
-| Conservation of area and momentum | Splitting rocks | `halfRadius`, `splitVelocities` |
+| Quadratic formula | When a ball meets a visitor | `sweepCircle` |
+| Conservation of area and momentum | Splitting visitors | `halfRadius`, `splitVelocities` |
 | Surface normals | Telling a brick's end from its face, for slicing | `resolve` in `game.js` |
 | Modular arithmetic | A key for every level, tiled textures | `harmony.js`, `shapes.js` |
 | Damped spring, travelling waves | Bouncing faces, rippling bricks | `spring`, `draw` in `view.js` |
 | Sharing out a fixed total | Letters that trade widths and still fill the line | `shares` in `lettering.js` |
 | Branching random walk, fractals | Cracks in stone | `planCracks` |
 | Circle equations, aerial perspective | Domes, wheels and fading distance in the city | `city.js` |
+| Ordered dither, value noise | Dusty stone bricks | `dither` in `patterns.js`, `LOOK == 1` in `shapes.js` |
+| Remainders again | The four seasonal patterns, drawn per pixel | `seasonBit` in `shapes.js` |
+| Rectified sine | The hop of a ? brick | `bounce` in `view.js` |
+| Fisher-Yates shuffle | Which landmarks a level gets | `shuffled` in `city.js` |
 | Run-length encoding | Drawing pixel characters with few boxes | `prepare` in `sprites.js` |
 | Turning the color wheel | Striped **?** bricks | `stripeColor` in `colors.js` |
 | Metaballs | The lava lamp inside the super ball | `LavaBall` in `shapes.js` |
@@ -187,7 +187,7 @@ MIDI channel 1 is bass, 2 pads, 3 melody, 4 arpeggio, 10 drums; other channels r
 | Triangle wave | Autopilot predicting the ball | `fold` |
 | Euler integration, fixed time step | Same speed on every screen | `view.js`, `main.js` |
 | Air drag, terminal speed, Stokes' law | Blocks turning to dust: powder hangs, grains sink | `burst` and `animate` in `view.js`, `decay` |
-| Rotation matrix, pseudo-random hash | Spinning, lumpy rocks | `shapes.js` |
+| Rotation matrix | Crack lines lying at any angle | `shapes.js` |
 | Dot product again | How hard the ball hit | `resolve` in `game.js` |
 | Powers of the twelfth root of 2 | Musical notes | `semitone`, `tuning.js` |
 | Logarithms | Distance between pitches | `nearest` |

@@ -2,6 +2,7 @@
 //
 // It borrows building shapes from all over the world, mixes them at random, and
 // stays pale so that the game in front is always easy to see.
+import { landmarksFor, putLandmark } from './landmarks.js';
 import { clamp, lerp, oklch, rng } from './math.js';
 
 const PIXEL = 4; // world units per city pixel
@@ -85,7 +86,77 @@ const STYLES = {
       put(Math.round(r + (r + 4 - y) * 0.4), y, 1, 1);
     }
   },
+
+  // ------------------------------------------------------------------ Mars
+  mesa(put, w, h) { // flat-topped rock, worn back at the sides
+    const top = Math.floor(h * 0.8);
+    put(0, 0, w, top);
+    put(1, top, w - 2, Math.max(1, Math.floor(h * 0.12)));
+    put(w - 1, 0, 1, Math.floor(top * 0.6), 1);
+  },
+  crater(put, w, h) { // a low rim, highest at its edges
+    const rim = Math.max(2, Math.floor(h * 0.4));
+    for (let x = 0; x < w; x++) {
+      const dip = Math.round((rim - 1) * Math.sin((x / (w - 1)) * Math.PI));
+      put(x, 0, 1, rim - dip, x > w / 2 ? 1 : 0);
+    }
+  },
+  boulder(put, w, h) {
+    const r = Math.max(2, Math.min(w, Math.floor(h * 0.7)) / 2);
+    for (let y = 0; y < r * 2; y++) {
+      const half = Math.round(Math.sqrt(Math.max(0, r * r - (y - r) ** 2)));
+      if (half > 0) put(Math.round(r) - half, y, half * 2, 1, y > r ? 1 : 0);
+    }
+  },
+  // -------------------------------------------------------------- Marshland
+  reeds(put, w, h, random) {
+    for (let x = 0; x < w; x += 2) {
+      const tall = Math.max(2, Math.floor(h * (0.35 + 0.65 * random())));
+      put(x, 0, 1, tall);
+      if (random() < 0.5) put(x, tall, 1, 3, 1); // the brown head
+    }
+  },
+  shed(put, w, h) {
+    const body = Math.max(2, Math.floor(h * 0.6));
+    put(0, 0, w, body);
+    for (let y = 0; y < Math.floor(w / 2); y++) put(y, body + y, w - 2 * y, 1, 1);
+    put(1, 1, 2, Math.min(2, body - 1), 2);
+  },
+  pylon(put, w, h) {
+    put(0, 0, 1, h);
+    put(w - 1, 0, 1, h);
+    for (let y = 0; y < h; y += 4) put(0, y, w, 1, 1);
+    put(0, h, w, 2);
+  },
 };
+
+/** Which shapes cover the ground in each scene. */
+const GROUND = {
+  city: ['tower', 'stepped', 'dome', 'pagoda', 'pyramid', 'clock', 'houses', 'wheel'],
+  mars: ['mesa', 'crater', 'boulder'],
+  wet: ['reeds', 'shed', 'pylon'],
+};
+
+/** Mostly the everyday skyline; now and then somewhere else entirely. */
+function sceneFor(random) {
+  const roll = random();
+  if (roll < 0.1) return 'mars';
+  if (roll < 0.22) return 'wet';
+  return 'city';
+}
+
+/** Which scene a seed will draw. The planner asks for it first, so this agrees. */
+export const sceneOf = (seed) => sceneFor(rng(seed));
+
+/** Fisher-Yates, so every order is as likely as any other. */
+function shuffled(list, random) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
 
 function windows(put, w, h, random) {
   for (let y = 3; y < h - 2; y += 3) for (let x = 1; x < w - 2; x += 2) if (random() < 0.6) put(x, y, 1, 1, 2);
@@ -97,22 +168,49 @@ function windows(put, w, h, random) {
  */
 export function planCity(seed, wide, high) {
   const random = rng(seed);
-  const names = Object.keys(STYLES);
+  const scene = sceneFor(random);
+  const names = GROUND[scene];
   const hue = random() * 360; // every city has its own light
   const parts = [];
   // Three layers, far to near: further away is taller, paler and drawn first.
+  const limits = [0.62, 0.44, 0.26].map((share) => high * share);
+
+  // TWO OR THREE LANDMARKS a level, picked from the ones this scene knows. Each
+  // goes in the nearest layer tall enough to hold it, so the small ones stand at
+  // the front where you can see them. Anything too big for the board sits out.
+  const wanted = 2 + Math.floor(random() * 2);
+  const placed = [];
+  for (const mark of shuffled(landmarksFor(scene), random)) {
+    if (placed.length >= wanted) break;
+    const layer = limits.findLastIndex((limit) => mark.h <= limit);
+    if (layer < 0 || mark.w > wide * 0.55) continue;
+    placed.push({ ...mark, layer, at: Math.floor(random() * Math.max(1, wide - mark.w)) });
+  }
+
   for (let layer = 0; layer < 3; layer++) {
-    const limit = high * [0.62, 0.44, 0.26][layer];
+    const limit = limits[layer];
+    const here = placed.filter((m) => m.layer === layer).sort((a, b) => a.at - b.at);
     let x = -Math.floor(random() * 8);
     while (x < wide) {
-      const name = layer === 2 && random() < 0.4 ? 'houses' : names[Math.floor(random() * names.length)];
-      const w = 9 + Math.floor(random() * 13);
-      const h = Math.floor(limit * (0.45 + 0.55 * random()));
-      const tint = hue + (random() - 0.5) * 110;
       const left = x;
-      STYLES[name]((px, py, pw, ph, tone = 0) => {
-        if (pw > 0 && ph > 0) parts.push({ x: left + px, y: py, w: pw, h: ph, tone, layer, tint });
-      }, w, h, random);
+      const tint = hue + (random() - 0.5) * 110;
+      let landmark; // the name, on the rectangles that belong to a landmark
+      const put = (px, py, pw, ph, tone = 0) => {
+        if (pw > 0 && ph > 0) parts.push({ x: left + px, y: py, w: pw, h: ph, tone, layer, tint, landmark });
+      };
+      const mark = here.find((m) => !m.done && x >= m.at);
+      if (mark) {
+        mark.done = true;
+        landmark = mark.name;
+        putLandmark(put, mark.rows);
+        x += mark.w + 1 + Math.floor(random() * 4);
+        continue;
+      }
+      const name = layer === 2 && names.includes('houses') && random() < 0.4
+        ? 'houses' : names[Math.floor(random() * names.length)];
+      const w = 9 + Math.floor(random() * 13);
+      const h = Math.max(3, Math.floor(limit * (0.45 + 0.55 * random())));
+      STYLES[name](put, w, h, random);
       x += w + Math.floor(random() * 5) - 1;
     }
   }
@@ -145,7 +243,10 @@ export class City {
   /** Paint only when something changed. `unit` is screen pixels per world unit. */
   draw(width, height, unit, strength) {
     const key = [this.seed, width, height].join();
-    this.canvas.style.opacity = strength / 100;
+    if (strength !== this.strength) {
+      this.canvas.style.opacity = strength / 100;
+      this.strength = strength;
+    }
     if (key === this.drawn || !width || !height) return;
     this.drawn = key;
     // One city pixel is one canvas pixel; CSS enlarges it without smoothing.

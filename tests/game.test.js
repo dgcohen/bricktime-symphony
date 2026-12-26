@@ -269,9 +269,9 @@ describe('visitors', () => {
     expect(game.rocks.map((r) => [r.size, r.look])).toEqual([[2, 2], [2, 2]]);
   });
 
-  it('has a drawing for every choice except plain rocks', () => {
+  it('has a drawing for every choice', () => {
     for (const choice of Object.keys(CHOICES.visitors.options)) {
-      expect(!!spriteFor(choice, 5, 1)).toBe(choice !== 'rocks');
+      expect(!!spriteFor(choice, 5, 1)).toBe(true);
     }
   });
 });
@@ -364,7 +364,7 @@ describe('the stack', () => {
   });
 
   it('knows every family that has drawings', () => {
-    expect(Object.keys(ART)).toEqual([...FAMILIES, 'cookies']);
+    expect(Object.keys(ART)).toEqual([...FAMILIES]);
     expect(FAMILIES).toHaveLength(2 * SEASONS.length);
   });
 });

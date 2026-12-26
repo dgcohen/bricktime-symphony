@@ -57,10 +57,17 @@ export class StretchWord {
     this.fit(0, 0);
   }
 
-  /** @param {number} amount how far widths may swing, 0..1 @param {number} vivid 0 muted, 1 bright */
-  fit(seconds, amount, vivid = 0) {
-    const { clientWidth, clientHeight } = this.host;
+  /**
+   * @param {number} amount how far widths may swing, 0..1
+   * @param {number} vivid 0 muted, 1 bright
+   * @param {{width: number, height: number}} [box] the host's size, when the
+   *   caller has just set it: measuring it here would force a fresh layout.
+   */
+  fit(seconds, amount, vivid = 0, box) {
+    const clientWidth = box?.width ?? this.host.clientWidth;
+    const clientHeight = box?.height ?? this.host.clientHeight;
     if (!clientWidth) return;
+    this.written ??= [];
     const size = clientHeight / CAP;
     // At rest the word still has rhythm: a wave that stands still.
     const swing = Math.max(amount, 0.55);
@@ -72,12 +79,18 @@ export class StretchWord {
       const [narrowest, widest] = this.widths[i].map((w) => w * size);
       const within = Math.min(1, Math.max(0, (wide - narrowest) / (widest - narrowest)));
       const drawn = lerp(narrowest, widest, within);
-      const { style } = this.host.children[i];
-      style.fontSize = `${size}px`;
-      style.fontStretch = `${lerp(NARROW, WIDE, within).toFixed(1)}%`;
-      style.transform = `translateX(${x.toFixed(1)}px) scaleX(${(wide / drawn).toFixed(3)})`;
       const hue = 25 + (i / this.letters.length) * 330 + this.phase * 40 + (amount ? seconds * 25 : 0);
-      style.color = `oklch(${lerp(0.57, 0.64, vivid)} ${lerp(0.1, 0.17, vivid)} ${hue.toFixed(0)})`;
+      const next = [
+        `${size}px`,
+        `${lerp(NARROW, WIDE, within).toFixed(1)}%`,
+        `translateX(${x.toFixed(1)}px) scaleX(${(wide / drawn).toFixed(3)})`,
+        `oklch(${lerp(0.57, 0.64, vivid)} ${lerp(0.1, 0.17, vivid)} ${hue.toFixed(0)})`,
+      ].join('|');
+      if (next !== this.written[i]) {
+        const { style } = this.host.children[i];
+        [style.fontSize, style.fontStretch, style.transform, style.color] = next.split('|');
+        this.written[i] = next;
+      }
       x += wide;
     });
   }
@@ -150,7 +163,7 @@ export class Lettering {
 
   /** Follow the canvas, then write the count and any headline. */
   draw(game, view) {
-    const { clientWidth: w, clientHeight: h } = view.canvas;
+    const { cssWidth: w, cssHeight: h } = view;
     if (w !== this.w || h !== this.h) {
       Object.assign(this.layer.style, { width: `${w}px`, height: `${h}px` });
       this.w = w;
@@ -194,6 +207,28 @@ export class Lettering {
       if (!this.calm) {
         this.beams = this.make('beams');
         this.layer.prepend(this.beams); // behind every word
+        // SUNBEAMS: a gradient that runs round a point like a clock hand, coloured
+        // for half of every slice and empty for the other half. Built once here and
+        // then turned by a CSS animation, which the browser can do without redrawing
+        // it. Rewriting the gradient every frame meant repainting the whole board.
+        const count = Math.round(lerp(10, 22, party.heat));
+        const slice = 360 / count;
+        const wedges = Array.from({ length: count }, (_, k) => {
+          const color = `oklch(0.85 0.1 ${(k * slice).toFixed(0)} / ${lerp(0.4, 0.7, party.heat)})`;
+          return `${color} ${k * slice}deg ${k * slice + slice / 2}deg, transparent ${k * slice + slice / 2}deg ${(k + 1) * slice}deg`;
+        });
+        // A square centred on where it happened, wide enough that turning it never
+        // uncovers a corner of the board.
+        const at = { x: (party.x / worldW) * w, y: (1 - party.y / worldH) * h };
+        const reach = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([px, py]) => Math.hypot(px - at.x, py - at.y)));
+        Object.assign(this.beams.style, {
+          left: `${at.x - reach}px`,
+          top: `${at.y - reach}px`,
+          width: `${reach * 2}px`,
+          height: `${reach * 2}px`,
+          background: `conic-gradient(${wedges.join(', ')})`,
+          animationDuration: `${(360 / lerp(20, 60, party.heat)).toFixed(1)}s`,
+        });
       }
       const lines = party.kind === 'super' ? ['POWER UP', 'SUPER'] : ['POWER UP']; // from the bottom up
       lines.forEach((text, k) => {
@@ -207,25 +242,12 @@ export class Lettering {
     }
     if (!party) return;
 
-    const { age, heat, bonus, multiplier, x, y: up } = party;
+    const { age, heat, bonus, multiplier } = party;
     const alpha = 1 - smoothstep((age - INTRO + 0.7) / 0.7);
     const open = this.calm ? 1 : smoothstep(age / 0.45); // unfolds from a thin line
     const amount = this.calm ? 0 : lerp(0.7, 1, heat);
     const n = this.rows.length;
-    if (!this.calm) {
-      // SUNBEAMS: a gradient that runs round a point like a clock hand, coloured
-      // for half of every slice and empty for the other half.
-      const count = Math.round(lerp(10, 22, heat));
-      const slice = 360 / count;
-      const beams = Array.from({ length: count }, (_, k) => {
-        const color = `oklch(0.85 0.1 ${(k * slice + age * 80).toFixed(0)} / ${lerp(0.4, 0.7, heat)})`;
-        const from = k * slice;
-        return `${color} ${from}deg ${from + slice / 2}deg, transparent ${from + slice / 2}deg ${from + slice}deg`;
-      });
-      const middle = `${(x / worldW) * 100}% ${100 - (up / worldH) * 100}%`;
-      this.beams.style.background = `conic-gradient(from ${age * lerp(20, 60, heat)}deg at ${middle}, ${beams.join(', ')})`;
-      this.beams.style.opacity = Math.max(1 - smoothstep((age - 0.8) / 1.6), 0.45 * hot);
-    }
+    if (!this.calm) this.beams.style.opacity = Math.max(1 - smoothstep((age - 0.8) / 1.6), 0.45 * hot);
     const gap = h * 0.015;
     const all = h * Math.min(0.5, 0.2 + n * 0.075) - gap * (n - 1);
     // The lines trade heights in the same way as the letters trade widths.
@@ -234,7 +256,7 @@ export class Lettering {
     this.rows.forEach((row, k) => {
       const tall = Math.max(2, heights[k] * open);
       Object.assign(row.host.style, { bottom: `${y}px`, height: `${tall}px`, opacity: alpha });
-      row.fit(age * lerp(1.2, 2.2, heat), amount, 1);
+      row.fit(age * lerp(1.2, 2.2, heat), amount, 1, { width: w * 0.96, height: tall });
       y += heights[k] + gap;
     });
 

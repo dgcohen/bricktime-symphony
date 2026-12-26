@@ -50,11 +50,9 @@ const SPECIAL = {
   X: oklch(0.43, 0.012, 260), // steel
   '*': oklch(0.45, 0.02, 280), // marked with a ?: seasons.js paints it
 };
-// Steel, from the bottom of the brick to the top. The steps are too small to see
-// one by one; together they shade it softly.
-export const METAL = [0.6, 0.615, 0.63, 0.645, 0.66, 0.675, 0.69].map((light) => oklch(light, 0.012, 245));
-export const ROCK = oklch(0.66, 0.04, 70);
-export const CRATER = oklch(0.46, 0.04, 65);
+// Steel: the shader ramps from the dark foot of the brick to its lit top, and
+// sweeps one band of light across the whole wall.
+export const STEEL = { low: oklch(0.56, 0.012, 245), high: oklch(0.72, 0.012, 245) };
 
 /**
  * The letter chooses 1/8 of the wheel, and the brick's place across the wall

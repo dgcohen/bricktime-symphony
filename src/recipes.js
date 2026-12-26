@@ -233,14 +233,7 @@ const VOICES = {
       if (k % 3 === 0) io.hit(freq, { material: 'glass', at: 0.5, speed: 0.1, ring: 1, bright: 0.4 }, level * 0.5, delay);
     },
   },
-  // Crisp and dry: short, hard snaps, with crumbs falling now and then.
-  cookies: {
-    from: 1, level: 0.3, seconds: 1.05,
-    note(io, freq, level, delay, k) {
-      io.hit(freq, { material: 'wood', at: 0.08, speed: 0.8, ring: 0.28, bright: 2 }, level, delay);
-      if (k % 4 === 0) io.grit({ seconds: 0.09, bright: 2 }, level * 0.7, delay);
-    },
-  },
+  // The fallback voice, for any family without one of its own.
   rocks: {
     from: 0, level: 0.13, seconds: 1.2,
     note(io, freq, level, delay) {

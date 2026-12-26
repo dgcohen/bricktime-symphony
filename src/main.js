@@ -140,10 +140,17 @@ const toggleFull = () => {
 };
 full.onclick = toggleFull;
 
-// The playfield takes the shape of the space it has.
-new ResizeObserver(() => {
-  view.resize(stage.clientWidth, stage.clientHeight, game);
-}).observe(stage);
+// The playfield takes the shape of the space it has. Its size is remembered
+// here, so that the frame loop never has to measure the page: asking for a size
+// right after writing a style makes the browser lay the whole page out again.
+let stageW = 0;
+let stageH = 0;
+function fit() {
+  stageW = stage.clientWidth;
+  stageH = stage.clientHeight;
+  view.resize(stageW, stageH, game);
+}
+new ResizeObserver(fit).observe(stage);
 
 // Sound may only start from something the player does. Capturing means this runs
 // before any other handler, so the very first click is already heard.
@@ -274,12 +281,12 @@ function frame(now) {
   stage.classList.toggle('waiting', !demo && !paused && game.state === 'ready');
   showStatus(game, demo);
   view.draw(game);
-  city.draw(stage.clientWidth, stage.clientHeight, canvas.clientWidth / game.world.w, settings.city);
+  city.draw(stageW, stageH, view.scale, settings.city);
   lettering.draw(game, view);
   stretchTitle(now / 1000, calm ? 0 : 1);
 }
 
-view.resize(stage.clientWidth, stage.clientHeight, game);
+fit();
 target = game.world.w / 2;
 title();
 view.renderer.setAnimationLoop(frame);

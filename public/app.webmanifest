@@ -1,7 +1,7 @@
 {
   "name": "Bricktime",
   "short_name": "Bricktime",
-  "description": "A colorful brick-and-paddle game with drifting space rocks.",
+  "description": "A colorful brick-and-paddle game: bricks, power ups and visitors from every season.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
