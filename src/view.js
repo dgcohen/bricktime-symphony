@@ -4,7 +4,7 @@
 import { OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { BRICK, PADDLE_Y, POWER, worldFor } from './config.js';
 import { BLACK, INK, STEEL, WHITE, brickColor } from './colors.js';
-import { TAU, decay, lerp, mix, oklch, smoothstep } from './math.js';
+import { TAU, decay, golden, lerp, mix, oklch, smoothstep } from './math.js';
 import { TRICKLE, crackReach, crackWidth, planCracks } from './cracks.js';
 import { Batch, LavaBall, Marks } from './shapes.js';
 import { MOTIF_SHARE, seasonColors } from './seasons.js';
@@ -22,9 +22,10 @@ const HEAD = 26; // size of a character in the stack
 const DROP = 0.2; // seconds a new one takes to land
 const STEP = 22; // from one to the next: a little less, so that they touch
 
-// THE ? BRICKS BOUNCE, gently and never quite together: |sin| rises and falls
-// like a ball, with a flat-footed moment at the bottom of every hop.
-const BOUNCE = { height: 1.8, rate: 1.5 }; // world units, and hops per second
+// THE ? BRICKS SHIVER now and then, each waiting out its own share of a long
+// cycle before taking its turn. |sin| rises and falls like a ball, with a
+// flat-footed moment at the bottom of every hop.
+const BOUNCE = { height: 1.8, rate: 1.5, period: 7, burst: 1.4 }; // units, hops/second, seconds
 
 export const INTRO = 2.6; // seconds the headline stays
 const TRAIL = 22; // shadows behind a super ball
@@ -455,8 +456,14 @@ export class View {
     ];
 
     // |sin| rises and falls like a ball and sits flat for a moment at the bottom.
-    // The phase comes from where the brick is, so neighbours are never in step.
-    const bounce = (phase) => Math.abs(Math.sin(this.time * Math.PI * BOUNCE.rate + phase)) * BOUNCE.height;
+    // golden() spreads the seeds evenly over the cycle, so no two bricks take
+    // their turn together and the wall is never still for long.
+    const bounce = (seed) => {
+      const t = ((this.time / BOUNCE.period + golden(seed)) % 1) * BOUNCE.period;
+      if (t > BOUNCE.burst) return 0; // resting until its turn comes round again
+      // A hop or two, smallest at each end, so it eases in and settles again.
+      return Math.abs(Math.sin(t * Math.PI * BOUNCE.rate)) * BOUNCE.height * Math.sin((t / BOUNCE.burst) * Math.PI);
+    };
 
     const { party } = this;
     this.hot = game.super ? Math.min(1, game.super.left / 1.5) : 0;
@@ -500,7 +507,7 @@ export class View {
       // edges, or the top and bottom would blur as it moves.
       if (b.kind === '*') {
         const [back, motif] = seasonColors(b.season);
-        if (!this.calm) lift += Math.round(bounce(b.row * 1.7 + b.col * 0.9) * perY) / perY;
+        if (!this.calm) lift += Math.round(bounce(b.row * 31 + b.col * 7 + 1) * perY) / perY;
         this.seasons.add({
           x,
           y: y + lift,
