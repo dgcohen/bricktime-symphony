@@ -472,6 +472,9 @@ function prepare(rows) {
 
 const READY = Object.fromEntries(Object.entries(ART).map(([f, sizes]) => [f, sizes.map(prepare)]));
 
+/** The same, for drawings kept elsewhere. */
+export const drawingOf = prepare;
+
 /** The drawing for a visitor. Every choice in the settings has one. */
 export function spriteFor(choice, look, size) {
   return READY[familyOf(choice, look)][size - 1];

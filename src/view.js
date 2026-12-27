@@ -247,7 +247,7 @@ export class View {
    */
   celebrate({ family, kind, bonus, multiplier, x, y }, calm) {
     const heat = POWER[kind].wild;
-    this.party = { age: 0, heat, kind, bonus, multiplier, x, y, calm };
+    this.party = { age: 0, heat, kind, family, bonus, multiplier, x, y, calm };
     if (calm) return;
     const wide = this.camera.right;
     // Fountains: from where it happened and from both bottom corners.

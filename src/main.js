@@ -2,6 +2,7 @@
 import './style.css';
 import { PADDLE_KEY_SPEED, STEP, phraseFor } from './config.js';
 import { City } from './city.js';
+import { Dream } from './dream.js';
 import { Game } from './game.js';
 import { clamp } from './math.js';
 import { Lettering } from './lettering.js';
@@ -29,6 +30,7 @@ const settings = loadSettings();
 const game = new Game({ settings });
 const view = new View(canvas, calm);
 const city = new City(document.getElementById('city'));
+const dream = new Dream(document.getElementById('dream'));
 const lettering = new Lettering(document.getElementById('lettering'), calm);
 const sound = createSound(settings);
 const music = createMusic(sound, settings);
@@ -290,6 +292,7 @@ function frame(now) {
   view.draw(game);
   city.draw(screenW, screenH, view.scale, settings.city);
   city.blow(dt, calm ? 0 : settings.breeze / 100, settings.breezeSpeed);
+  dream.draw(screenW, screenH, view.scale, view.time, calm ? 0 : view.hot, view.party?.family);
   lettering.draw(game, view);
   stretchTitle(now / 1000, calm ? 0 : 1);
 }

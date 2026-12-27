@@ -112,6 +112,8 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 /* Multiply only ever darkens, so the page's fine dots show through the city. */
 #city { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; mix-blend-mode: multiply; box-shadow: none; }
 
+#dream { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; box-shadow: none; }
+
 /* Lettering lies UNDER the see-through canvas, so it can be huge and still never
    hide the ball, the paddle or the bricks. */
 .lettering { position: absolute; overflow: hidden; pointer-events: none; }
@@ -120,10 +122,6 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 .lettering .times { font-weight: 800; line-height: 1; white-space: nowrap; translate: 0 50%; }
 .lettering .bonus { left: 0; right: 0; text-align: center; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .message .stretch { position: relative; }
-/* Turned by the browser, so the gradient is drawn once and never again. */
-.lettering .beams { animation: spin linear infinite; }
-@keyframes spin { to { rotate: 1turn; } }
-@media (prefers-reduced-motion: reduce) { .lettering .beams { animation: none; } }
 .stretch span { position: absolute; left: 0; bottom: 0; line-height: 0.686; font-weight: 800; transform-origin: 0 100%; white-space: pre; }
 .stretch.serif span { font-family: 'Roboto Serif', Georgia, serif; font-weight: 500; line-height: 0.71; }
 canvas { position: relative; display: block; box-shadow: 0 0 0 1px var(--line); }

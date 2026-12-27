@@ -145,6 +145,7 @@ MIDI channel 1 is bass, 2 pads, 3 melody, 4 arpeggio, 10 drums; other channels r
 | `src/shapes.js` | Shaders for the bricks, borders and textures |
 | `src/cracks.js` | Cracks that fork and spread through stone bricks |
 | `src/city.js` | The random pixel city in the background |
+| `src/dream.js` | The spinning bonus world behind a power up; add your own to `SCENES` |
 | `src/lettering.js` | Points, counts and headlines in stretching letters |
 | `src/seasons.js` | The colours of the ? bricks; the shader draws their patterns |
 | `src/landmarks.js` | Fifty-one landmarks, as pixel drawings |

@@ -212,7 +212,7 @@ export class Lettering {
     if (this.cry?.host.isConnected) this.cry.fit(performance.now() / 350, this.calm ? 0 : 1, 1);
 
     if (this.notice?.host.isConnected) this.notice.fit(performance.now() / 1000, this.calm ? 0 : 1, 0.6);
-    this.drawSuper(view.party, w, h, game.world, view.hot);
+    this.drawSuper(view.party, w, h);
   }
 
   /** "×7" beside the newest in the row, hopping along with it. */
@@ -234,39 +234,13 @@ export class Lettering {
     });
   }
 
-  drawSuper(party, w, h, { w: worldW, h: worldH }, hot) {
+  drawSuper(party, w, h) {
     if (party !== this.party) {
-      for (const el of [...this.rows.map((r) => r.host), this.beams, this.bonus, this.more]) el?.remove();
+      for (const el of [...this.rows.map((r) => r.host), this.bonus, this.more]) el?.remove();
       this.party = party;
       this.rows = [];
       if (!party) return;
       this.notice?.host.remove(); // one headline at a time
-      if (!this.calm) {
-        this.beams = this.make('beams');
-        this.layer.prepend(this.beams); // behind every word
-        // SUNBEAMS: a gradient that runs round a point like a clock hand, coloured
-        // for half of every slice and empty for the other half. Built once here and
-        // then turned by a CSS animation, which the browser can do without redrawing
-        // it. Rewriting the gradient every frame meant repainting the whole board.
-        const count = Math.round(lerp(10, 22, party.heat));
-        const slice = 360 / count;
-        const wedges = Array.from({ length: count }, (_, k) => {
-          const color = `oklch(0.85 0.1 ${(k * slice).toFixed(0)} / ${lerp(0.4, 0.7, party.heat)})`;
-          return `${color} ${k * slice}deg ${k * slice + slice / 2}deg, transparent ${k * slice + slice / 2}deg ${(k + 1) * slice}deg`;
-        });
-        // A square centred on where it happened, wide enough that turning it never
-        // uncovers a corner of the board.
-        const at = { x: (party.x / worldW) * w, y: (1 - party.y / worldH) * h };
-        const reach = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([px, py]) => Math.hypot(px - at.x, py - at.y)));
-        Object.assign(this.beams.style, {
-          left: `${at.x - reach}px`,
-          top: `${at.y - reach}px`,
-          width: `${reach * 2}px`,
-          height: `${reach * 2}px`,
-          background: `conic-gradient(${wedges.join(', ')})`,
-          animationDuration: `${(360 / lerp(20, 60, party.heat)).toFixed(1)}s`,
-        });
-      }
       const lines = party.kind === 'super' ? ['POWER UP', 'SUPER'] : ['POWER UP']; // from the bottom up
       lines.forEach((text, k) => {
         const host = this.make('headline');
@@ -284,7 +258,6 @@ export class Lettering {
     const open = this.calm ? 1 : smoothstep(age / 0.45); // unfolds from a thin line
     const amount = this.calm ? 0 : lerp(0.7, 1, heat);
     const n = this.rows.length;
-    if (!this.calm) this.beams.style.opacity = Math.max(1 - smoothstep((age - 0.8) / 1.6), 0.45 * hot);
     const gap = h * 0.015;
     const all = h * Math.min(0.5, 0.2 + n * 0.075) - gap * (n - 1);
     // The lines trade heights in the same way as the letters trade widths.
