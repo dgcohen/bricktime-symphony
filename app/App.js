@@ -4,20 +4,25 @@
 // thing into one self-contained index.html, which travels inside the app and is
 // handed to a WebView. Nothing is fetched at run time, so it plays offline.
 //
-// Two things the web page cannot do for itself on a phone, done here:
+// Three things the web page cannot do for itself on a phone, done here:
 //   - sound keeps playing when the ring/silent switch is on
 //   - settings and the best score survive, saved on the phone rather than in the
 //     page, because a page loaded from a file has nowhere of its own to put them
+//   - the padlock keeps the screen from turning (modules/rotation-lock, iOS 26 and up)
 
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { requireOptionalNativeModule } from 'expo';
 import { Asset } from 'expo-asset';
 import { setAudioModeAsync } from 'expo-audio';
 import { WebView } from 'react-native-webview';
 
 const PAGE = require('./assets/web/index.html');
 const SAVED = 'bricktime.webstorage';
+const RotationLock = requireOptionalNativeModule('RotationLock');
+/** The page saves its padlock like any other setting; this makes it so. */
+const applyLock = (saved) => RotationLock?.set(saved['bricktime.locked'] === 'true');
 const BACKDROP = '#ececea'; // the page's own colour, so there is never a white flash
 
 /**
@@ -26,6 +31,7 @@ const BACKDROP = '#ececea'; // the page's own colour, so there is never a white 
  * the time it reads its settings they are already there.
  */
 const storageShim = (saved) => `
+  window.canLockRotation = ${Boolean(RotationLock?.supported)};
   (function () {
     var data = ${JSON.stringify(saved)};
     var send = function () {
@@ -61,6 +67,7 @@ export default function App() {
         held = JSON.parse((await AsyncStorage.getItem(SAVED)) ?? '{}');
       } catch { /* first run, or nothing worth keeping */ }
       latest.current = held;
+      applyLock(held);
       setSaved(held);
       setPage(asset);
     })();
@@ -90,6 +97,7 @@ export default function App() {
         onMessage={(e) => {
           try {
             latest.current = JSON.parse(e.nativeEvent.data);
+            applyLock(latest.current);
             AsyncStorage.setItem(SAVED, e.nativeEvent.data).catch(() => {});
           } catch { /* not ours */ }
         }}

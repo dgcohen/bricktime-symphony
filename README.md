@@ -57,7 +57,7 @@ The name, colors and icons come from `public/app.webmanifest`. It needs a connec
 | P or Esc | Pause |
 | F | Full screen |
 
-The board fills the whole screen, with the score and the buttons lying over its top edge.
+The board fills the whole screen, with the score and the buttons lying over its top edge. In the phone and tablet app a padlock keeps the screen from turning while you play (iOS 26 and up; on an iPad, while the game fills the screen).
 
 The settings button (top right) opens a panel for brick colors, texture (style, strength, size), background dots, city strength, breeze (how far the city sways, and how fast; 0% is still), paddle width and height, ball size, speed, slicing, the stack and power ups, visitors (by season or just one kind) and sound (volume, music, hits, notes, detune, material, ring, hardness, hollow body, chirps, reverb, echo and room size). Changes show immediately and are remembered between visits. Starting values and ranges are in `src/config.js`.
 

@@ -26,6 +26,10 @@
         <button type="button" id="full" aria-label="Full screen" title="Full screen (F)">
           <svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
         </button>
+        <!-- Shown inside the phone app, where the screen can be kept from turning. -->
+        <button type="button" id="lock" aria-label="Lock rotation" title="Lock rotation" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24"><path class="shut" d="M8 11V8a4 4 0 0 1 8 0v3" /><path class="open" d="M8 11V8a4 4 0 0 1 7.5-2" /><rect x="5" y="11" width="14" height="9" rx="2" /></svg>
+        </button>
         <button type="button" id="settings" aria-label="Settings" title="Settings">
           <svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9" /><circle cx="16" cy="7" r="3" /><circle cx="8" cy="17" r="3" /></svg>
         </button>

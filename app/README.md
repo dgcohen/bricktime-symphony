@@ -18,6 +18,14 @@ Symphony**, Apple ID `6852307263`, which [eas.json](eas.json) carries as
 Signing needs nothing by hand: the App ID is registered, and `eas build` creates
 and then reuses the distribution certificate and provisioning profile itself.
 
+## The padlock
+
+[modules/rotation-lock](modules/rotation-lock) is a small native module that keeps the
+screen from turning. It uses `prefersInterfaceOrientationLocked` (iOS 26 and up),
+because `expo-screen-orientation` needs `UIRequiresFullScreen` on an iPad, which iOS 27
+ignores. On older versions the page hides the button. After changing it, run
+`npx pod-install` before a local build; a cloud build does that itself.
+
 ## Whenever the game changes
 
 For a cloud build, nothing. The `eas-build-post-install` hook in

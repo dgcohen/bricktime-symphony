@@ -94,6 +94,9 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
   border-radius: 8px;
   background: none;
 }
+/* Open or shut, whichever the padlock is. */
+#lock[aria-pressed='true'] { color: var(--text); }
+#lock[aria-pressed='true'] .open, #lock[aria-pressed='false'] .shut { display: none; }
 .hud button { pointer-events: auto; }
 .hud button:hover, .panel header button:hover { background: #0000000f; color: var(--text); }
 

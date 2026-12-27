@@ -128,6 +128,19 @@ export function buildSettings(settings, { onOpen, onClose, onSound }) {
   };
 }
 
+/** The padlock. The phone app watches the saved value and does the locking. */
+export function buildLock() {
+  const button = $('lock');
+  button.hidden = !window.canLockRotation;
+  const show = (locked) => button.setAttribute('aria-pressed', locked);
+  show(store.get('locked') === true);
+  button.onclick = () => {
+    const locked = button.getAttribute('aria-pressed') !== 'true';
+    store.set('locked', locked);
+    show(locked);
+  };
+}
+
 let shown = '';
 export function showStatus(game, demo) {
   const score = demo ? 0 : game.score;

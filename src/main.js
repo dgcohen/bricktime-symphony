@@ -8,7 +8,7 @@ import { Lettering } from './lettering.js';
 import { keyOf, lift } from './harmony.js';
 import { createMusic, fileFor } from './music.js';
 import { createSound } from './sound.js';
-import { buildSettings, hideDialog, loadSettings, showDialog, showStatus, stretchTitle } from './ui.js';
+import { buildLock, buildSettings, hideDialog, loadSettings, showDialog, showStatus, stretchTitle } from './ui.js';
 import { View } from './view.js';
 
 const stage = document.getElementById('stage');
@@ -134,6 +134,8 @@ document.getElementById('settings').onclick = () => {
   hear({ type: 'on' });
   panel.open();
 };
+
+buildLock();
 
 const full = document.getElementById('full');
 full.hidden = !document.fullscreenEnabled;
