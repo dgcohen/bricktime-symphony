@@ -142,15 +142,24 @@ describe('play', () => {
     }
   });
 
-  it('bounces off the end of stone and steel', () => {
-    const game = make();
-    game.build(['##rr']);
-    const stone = game.bricks[0];
-    game.launch();
-    game.ball.vx = 200;
-    game.ball.vy = 100;
-    game.resolve({ what: 'brick', ref: stone, nx: -1, ny: 0 });
-    expect(game.ball.vx).toBeLessThan(0);
+  it('cuts stone in one from the side, but never steel, and only if asked to', () => {
+    const hit = (kind, normal, extra) => {
+      const game = make(extra);
+      game.build([`${kind}rrr`]);
+      const [brick] = game.bricks;
+      game.launch();
+      Object.assign(game.ball, { vx: 200, vy: 100 });
+      game.resolve({ what: 'brick', ref: brick, ...normal });
+      return { broken: !game.bricks.includes(brick), through: game.ball.vx > 0 && game.ball.vy > 0 };
+    };
+    const [side, below] = [{ nx: -1, ny: 0 }, { nx: 0, ny: -1 }];
+    for (const stone of ['#', '@']) {
+      expect(hit(stone, side)).toEqual({ broken: true, through: true });
+      expect(hit(stone, below)).toEqual({ broken: false, through: false });
+      expect(hit(stone, side, { oneCut: false })).toEqual({ broken: false, through: false });
+      expect(hit(stone, side, { slice: false })).toEqual({ broken: false, through: false });
+    }
+    expect(hit('X', side)).toEqual({ broken: false, through: false });
   });
 
   it('reports how hard and where the ball hit', () => {

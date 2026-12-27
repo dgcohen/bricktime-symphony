@@ -143,6 +143,7 @@ export const CHOICES = {
 export const defaultSettings = () => ({
   ...Object.fromEntries(Object.entries({ ...SLIDERS, ...CHOICES }).map(([k, s]) => [k, s.value])),
   slice: true,
+  oneCut: true, // a slice breaks stone at once, however many hits it has left
   powers: true,
   rocks: true,
   sound: true,

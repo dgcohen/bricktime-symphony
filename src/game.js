@@ -385,11 +385,12 @@ export class Game {
     // SLICING. The normal tells us which face was hit: mostly sideways (|nx| is
     // bigger) means the end of a brick. Those break without turning the ball, so
     // it cuts a channel along the row. The rows above and below still reflect
-    // it, which is what makes it rattle about inside the gap.
+    // it, which is what makes it rattle about inside the gap. With `oneCut`, stone
+    // gives way to it at once as well, so a slanting ball can cut right through a wall.
     // In a super power up it cuts through every face of everything but metal.
     const cuts = this.power === 'super'
       ? ref?.hits !== Infinity
-      : settings.slice && ref?.hits === 1 && Math.abs(nx) > Math.abs(ny);
+      : settings.slice && (settings.oneCut ? ref?.hits !== Infinity : ref?.hits === 1) && Math.abs(nx) > Math.abs(ny);
     // Visitors never stop the ball: it slices through them from every side.
     if (what === 'rock') {
       this.dullBounces = 0;
@@ -433,7 +434,7 @@ export class Game {
     };
     if (brick.hits === Infinity) return this.emit('steel', at);
 
-    if (this.power) brick.hits = 1; // nothing but metal withstands it
+    if (this.power || sliced) brick.hits = 1; // nothing but metal withstands it
     brick.hits -= 1;
     if (brick.hits > 0) {
       // Remember where it was hit: the cracks spread from there.

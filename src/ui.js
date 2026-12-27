@@ -78,6 +78,7 @@ export function buildSettings(settings, { onOpen, onClose, onSound }) {
     <h3>Paddle and ball</h3>${sliders.filter((s) => !isTexture(s) && !isSound(s)).map(slider).join('')}
     <h3>Game</h3>
     <label class="switch"><span>Slice through brick ends</span><input type="checkbox" name="slice" /></label>
+    <label class="switch"><span>Slices break stone in one hit</span><input type="checkbox" name="oneCut" /></label>
     <label class="switch"><span>Visitors in ? bricks</span><input type="checkbox" name="rocks" /></label>
     <label class="switch"><span>Stack and power ups</span><input type="checkbox" name="powers" /></label>
     ${choice(['visitors', CHOICES.visitors])}
@@ -93,7 +94,7 @@ export function buildSettings(settings, { onOpen, onClose, onSound }) {
       $(`${key}-out`).textContent = (s.step < 1 ? settings[key].toFixed(1) : settings[key]) + (s.unit ?? '');
     }
     for (const key of Object.keys(CHOICES)) form.elements[key].value = settings[key];
-    for (const key of ['slice', 'powers', 'rocks', 'sound', 'beat']) form.elements[key].checked = settings[key];
+    for (const key of ['slice', 'oneCut', 'powers', 'rocks', 'sound', 'beat']) form.elements[key].checked = settings[key];
   };
   const set = (changes) => {
     Object.assign(settings, changes);
