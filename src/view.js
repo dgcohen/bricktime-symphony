@@ -98,8 +98,11 @@ export class View {
     this.party = null; // the super ball being celebrated
   }
 
-  /** Fill the space given, and give the game a world of the same shape. */
-  resize(width, height, game) {
+  /**
+   * Fill the space given, and give the game a world of the same shape. `bar` is how
+   * many pixels of the top lie under the score and the buttons.
+   */
+  resize(width, height, bar, game) {
     if (!width || !height) return;
     const world = worldFor(width, height);
     // `scale` = screen pixels per world unit. The smaller of the two ratios is
@@ -113,11 +116,13 @@ export class View {
     this.cssWidth = Math.round(world.w * scale);
     this.cssHeight = Math.round(world.h * scale);
     this.renderer.setSize(this.cssWidth, this.cssHeight);
+    world.bar = Math.max(0, bar - (height - this.cssHeight) / 2) / scale;
     this.scale = scale; // CSS pixels per world unit
     this.unit = scale * ratio; // device pixels per world unit
 
     this.camera.right = world.w;
     this.camera.top = world.h;
+    this.ceiling = world.h - world.bar; // the underside of the score and the buttons
     this.camera.updateProjectionMatrix();
     game.resize(world);
     this.draw(game); // resizing clears the canvas, so repaint straight away
@@ -202,7 +207,7 @@ export class View {
    */
   place(k, count) {
     const x = this.camera.right - 20 - k * STEP;
-    const y = this.camera.top - 21;
+    const y = this.ceiling - 21;
     if (this.calm) return { x, y };
     const falls = k === count - 1 ? 46 * Math.max(0, 1 - (this.landed / DROP) ** 2) : 0;
     return { x, y: y + falls + HOP.high * Math.max(0, Math.sin(this.time * HOP.rate - k * HOP.lag)) };

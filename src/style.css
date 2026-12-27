@@ -38,7 +38,6 @@ body {
   height: 100dvh;
   overflow: hidden;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
   /* One square dot per tile. The gradient sweeps clockwise round the point
      (cell, cell); its last quarter turn is the tile's top-left corner. */
   background: conic-gradient(at var(--cell) var(--cell), transparent 75%,
@@ -55,6 +54,9 @@ body {
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* A tablet has no notch to stay clear of, so there the board takes the whole screen. */
+@media (min-width: 700px) and (min-height: 700px) { body { padding: 0; } }
+
 button, select { font: inherit; color: inherit; cursor: pointer; }
 h2, h3, p { margin: 0; }
 svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -63,6 +65,11 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 .hud {
+  /* Lies over the top of the board, so that the board can have the whole screen. */
+  position: fixed;
+  z-index: 1;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) auto env(safe-area-inset-left);
+  pointer-events: none;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -87,6 +94,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
   border-radius: 8px;
   background: none;
 }
+.hud button { pointer-events: auto; }
 .hud button:hover, .panel header button:hover { background: #0000000f; color: var(--text); }
 
 .stage {
@@ -99,7 +107,7 @@ svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColo
   -webkit-user-select: none;
 }
 /* Multiply only ever darkens, so the page's fine dots show through the city. */
-#city { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; mix-blend-mode: multiply; box-shadow: none; }
+#city { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; mix-blend-mode: multiply; box-shadow: none; }
 
 /* Lettering lies UNDER the see-through canvas, so it can be huge and still never
    hide the ball, the paddle or the bricks. */
@@ -126,6 +134,7 @@ canvas { position: relative; display: block; box-shadow: 0 0 0 1px var(--line); 
 
 .message {
   position: absolute;
+  z-index: 2; /* over the score, on a short screen */
   inset: auto 0 12%; /* below the bricks */
   margin-inline: auto;
   width: min(100% - 24px, 460px);

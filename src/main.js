@@ -146,12 +146,14 @@ full.onclick = toggleFull;
 // The playfield takes the shape of the space it has. Its size is remembered
 // here, so that the frame loop never has to measure the page: asking for a size
 // right after writing a style makes the browser lay the whole page out again.
-let stageW = 0;
-let stageH = 0;
+let screenW = 0;
+let screenH = 0;
+const hud = document.querySelector('.hud');
 function fit() {
-  stageW = stage.clientWidth;
-  stageH = stage.clientHeight;
-  view.resize(stageW, stageH, game);
+  screenW = innerWidth; // the city runs to the very edges, notch and all
+  screenH = innerHeight;
+  const bar = hud.getBoundingClientRect().bottom - stage.getBoundingClientRect().top;
+  view.resize(stage.clientWidth, stage.clientHeight, bar, game);
 }
 new ResizeObserver(fit).observe(stage);
 
@@ -284,7 +286,7 @@ function frame(now) {
   stage.classList.toggle('waiting', !demo && !paused && game.state === 'ready');
   showStatus(game, demo);
   view.draw(game);
-  city.draw(stageW, stageH, view.scale, settings.city);
+  city.draw(screenW, screenH, view.scale, settings.city);
   city.blow(dt, calm ? 0 : settings.breeze / 100, settings.breezeSpeed);
   lettering.draw(game, view);
   stretchTitle(now / 1000, calm ? 0 : 1);

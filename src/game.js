@@ -102,7 +102,7 @@ export class Game {
 
   /** Where the first row of bricks begins, below the room left for the ball. */
   get wallTop() {
-    return this.world.h - BRICK.top * this.tall;
+    return this.world.h - this.world.bar - BRICK.top * this.tall;
   }
 
   /** The underside of the paddle, the same share up the board on any window. */
@@ -324,7 +324,7 @@ export class Game {
       rock.angle += rock.spin * t;
       rock.grace -= t;
       if (rock.y < ROCK_ZONE.floor) rock.vy = Math.abs(rock.vy);
-      if (rock.y > this.world.h - ROCK_ZONE.ceiling) rock.vy = -Math.abs(rock.vy);
+      if (rock.y > this.world.h - this.world.bar - ROCK_ZONE.ceiling) rock.vy = -Math.abs(rock.vy);
     }
     // Once the whole visitor is past the left or right edge, it is gone for good.
     this.rocks = this.rocks.filter((k) => k.x > -k.r && k.x < this.world.w + k.r);

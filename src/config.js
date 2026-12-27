@@ -9,8 +9,10 @@ export const BASE = 480; // the shorter side of the world is always this long
  * Extreme shapes are limited; the view centres those on black.
  */
 export function worldFor(width, height) {
-  const aspect = Math.min(2.4, Math.max(0.55, width / height || 4 / 3));
-  return aspect >= 1 ? { w: BASE * aspect, h: BASE } : { w: BASE, h: BASE / aspect };
+  const aspect = Math.min(2.4, Math.max(0.45, width / height || 4 / 3));
+  // `bar` is how much of the top lies under the score and the buttons. The ball goes
+  // there, but bricks and visitors stay below it. The view fills it in.
+  return aspect >= 1 ? { w: BASE * aspect, h: BASE, bar: 0 } : { w: BASE, h: BASE / aspect, bar: 0 };
 }
 
 export const BRICK = {
