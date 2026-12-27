@@ -75,7 +75,8 @@ export class StretchWord {
       return group;
     });
     host.replaceChildren(...this.groups);
-    this.widths = this.letters.map((letter) => widthsOf(this.face, letter));
+    // Spaces count double, so that words stay apart even where the wave is narrow.
+    this.widths = this.letters.map((letter) => widthsOf(this.face, letter).map((w) => (letter === ' ' ? w * 2 : w)));
     this.written = this.groups.map(() => []);
     this.fit(0, 0);
   }
@@ -171,12 +172,12 @@ export class Lettering {
     ], { duration: 1100, easing: 'ease-out' }).finished.then(() => el.remove(), () => {});
   }
 
-  /** The name of a new level, stretched across the board for a moment. */
-  announce(name) {
+  /** A few words for a new level, stretched across the board for a moment. */
+  announce(words) {
     this.notice?.host.remove();
     const host = this.make('headline');
     Object.assign(host.style, { width: '92%', left: '4%', bottom: '30%', height: '13%' });
-    this.notice = new StretchWord(host, name, 2);
+    this.notice = new StretchWord(host, words, 2);
     host.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], 2200)
       .finished.then(() => host.remove(), () => {});
   }

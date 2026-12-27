@@ -1,9 +1,8 @@
 // Wires the pieces together: input -> game -> picture, sound and dialogs.
 import './style.css';
-import { PADDLE_KEY_SPEED, STEP } from './config.js';
+import { PADDLE_KEY_SPEED, STEP, phraseFor } from './config.js';
 import { City } from './city.js';
 import { Game } from './game.js';
-import { LEVELS } from './levels.js';
 import { clamp } from './math.js';
 import { Lettering } from './lettering.js';
 import { keyOf, lift } from './harmony.js';
@@ -84,7 +83,7 @@ function setPaused(on) {
   }
   showDialog({
     heading: 'Paused',
-    text: `Level ${game.level + 1}, ${LEVELS[game.level].name}`,
+    text: phraseFor(game.level),
     button: 'Keep playing',
     onOk: () => setPaused(false),
     second: 'New game',
@@ -267,7 +266,7 @@ function frame(now) {
     if (event.type === 'super') view.celebrate(event, calm);
     if (event.type === 'cleared') {
       city.renew();
-      if (!demo) lettering.announce(event.name);
+      if (!demo) lettering.announce(phraseFor(game.level));
     }
     if (demo) {
       if (['cleared', 'lost', 'over'].includes(event.type)) {

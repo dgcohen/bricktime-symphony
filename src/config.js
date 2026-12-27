@@ -38,6 +38,10 @@ export const PADDLE_MAX_SPEED = 3200; // so a mouse flick stays a real, finite v
 export const BALL_SPEED = 290;
 export const LIVES = 3;
 
+// What the game says where a level's name would go: one per level, then round again.
+export const PHRASES = ['Keep going', 'Keep on bouncing'];
+export const phraseFor = (level) => PHRASES[level % PHRASES.length];
+
 export const STEP = 1 / 240; // physics time step in seconds
 
 export const ROCK_RADIUS = 28; // a size-3 rock; smaller ones derive from it

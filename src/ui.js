@@ -1,5 +1,5 @@
 // Everything around the drawing: status line, option sliders, dialogs.
-import { CHOICES, SLIDERS, TOUCH, defaultSettings } from './config.js';
+import { CHOICES, SLIDERS, TOUCH, defaultSettings, phraseFor } from './config.js';
 import { StretchWord } from './lettering.js';
 import { LEVELS } from './levels.js';
 
@@ -140,7 +140,7 @@ export function showStatus(game, demo) {
   $('best').textContent = best.toLocaleString('en-US');
   $('multiplier').hidden = demo || game.multiplier === 1;
   $('multiplier').textContent = `×${game.multiplier}`;
-  $('level').textContent = demo ? 'Demo' : `${game.level + 1}. ${LEVELS[game.level].name}`;
+  $('level').textContent = demo ? 'Demo' : phraseFor(game.level);
   $('balls').innerHTML = demo ? '' : '<i></i>'.repeat(game.lives);
   $('balls').setAttribute('aria-label', demo ? '' : `${game.lives} balls left`);
 }
