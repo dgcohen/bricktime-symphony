@@ -228,9 +228,25 @@ export function cityColor({ layer, tone, tint }) {
   return oklch(clamp(light, 0, 0.96), lerp(0.018, 0.035, near), tint);
 }
 
+const REACH = 8; // the furthest a row can slide, in city pixels
+
+/**
+ * LINE SCROLL, the trick behind the water and heat haze on the Sega Genesis: the
+ * picture is drawn one row at a time, each slid sideways by a whole number of pixels
+ * that follows a wave. Two waves of different length never quite repeat, like wind.
+ * The ground hardly moves and the rooftops move most. `up` counts rows from the ground.
+ */
+export function slide(up, high, time, amount) {
+  const wave = (Math.sin(up * 0.08 - time) + 0.4 * Math.sin(up * 0.19 - time * 1.7)) / 1.4;
+  return Math.round(REACH * amount * lerp(0.15, 1, Math.min(1, (1.6 * up) / high)) * wave) || 0;
+}
+
 export class City {
   constructor(canvas) {
     this.canvas = canvas;
+    this.pen = canvas.getContext('2d');
+    this.art = document.createElement('canvas'); // the city standing still
+    this.time = 0;
     this.renew();
   }
 
@@ -249,16 +265,33 @@ export class City {
     }
     if (key === this.drawn || !width || !height) return;
     this.drawn = key;
+    this.slid = ''; // new art: show it even if no row has moved
     // One city pixel is one canvas pixel; CSS enlarges it without smoothing.
     const wide = Math.ceil(width / (PIXEL * unit));
     const high = Math.ceil(height / (PIXEL * unit));
     this.canvas.width = wide;
     this.canvas.height = high;
-    const pen = this.canvas.getContext('2d');
-    for (const part of planCity(this.seed, wide, high)) {
+    // Wider than the screen, so that a row sliding aside never leaves a gap.
+    this.art.width = wide + 2 * REACH;
+    this.art.height = high;
+    const pen = this.art.getContext('2d');
+    for (const part of planCity(this.seed, this.art.width, high)) {
       // oklch() gives linear light; the CSS colour space "srgb-linear" takes that.
       pen.fillStyle = `color(srgb-linear ${cityColor(part).map((v) => v.toFixed(4)).join(' ')})`;
       pen.fillRect(part.x, high - part.y - part.h, part.w, part.h);
     }
+  }
+
+  /** Let the wind move on, and copy the art row by row if any row has moved. */
+  blow(dt, amount, speed) {
+    this.time += dt * speed * 0.8;
+    const { width, height } = this.canvas;
+    if (!this.drawn) return;
+    const slides = Array.from({ length: height }, (_, y) => slide(height - 1 - y, height, this.time, amount));
+    const key = slides.join();
+    if (key === this.slid) return;
+    this.slid = key;
+    this.pen.clearRect(0, 0, width, height);
+    slides.forEach((by, y) => this.pen.drawImage(this.art, REACH - by, y, width, 1, 0, y, width, 1));
   }
 }

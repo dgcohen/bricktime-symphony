@@ -68,7 +68,7 @@ export function buildSettings(settings, { onOpen, onClose, onSound }) {
   const choice = ([key, c]) => `
     <label class="choice"><span>${c.label}</span><select name="${key}">${Object.entries(c.options)
     .map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select></label>`;
-  const isTexture = ([key]) => key.startsWith('texture') || key === 'backdrop' || key === 'city';
+  const isTexture = ([key]) => key.startsWith('texture') || key.startsWith('breeze') || key === 'backdrop' || key === 'city';
   const isSound = ([, s]) => s.group === 'sound';
   const sliders = Object.entries(SLIDERS);
 

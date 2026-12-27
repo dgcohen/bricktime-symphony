@@ -285,6 +285,7 @@ function frame(now) {
   showStatus(game, demo);
   view.draw(game);
   city.draw(stageW, stageH, view.scale, settings.city);
+  city.blow(dt, calm ? 0 : settings.breeze / 100, settings.breezeSpeed);
   lettering.draw(game, view);
   stretchTitle(now / 1000, calm ? 0 : 1);
 }
