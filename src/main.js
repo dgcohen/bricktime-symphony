@@ -261,7 +261,7 @@ function frame(now) {
     if (event.type === 'spent') view.topple(event, calm);
     if (event.type === 'toppled') {
       view.topple(event, calm);
-      if (!demo) lettering.ohNo(event);
+      if (!demo) lettering.broke(event);
     }
     if (event.type === 'super') view.celebrate(event, calm);
     if (event.type === 'cleared') {

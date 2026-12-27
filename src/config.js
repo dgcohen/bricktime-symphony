@@ -49,8 +49,8 @@ export const ROCK_POINTS = { 3: 20, 2: 50, 1: 100 };
 export const ROCK_ZONE = { floor: 130, ceiling: 35 }; // rocks keep this far from bottom and top
 
 /**
- * THE STACK: hit visitors of one family, one after another, and they pile up. A
- * different family knocks the pile down. Three high is a POWER UP, six high a SUPER
+ * THE STACK: hit visitors of one family, one after another, and they line up. A
+ * different family breaks the line. Three long is a POWER UP, six long a SUPER
  * POWER UP, in which nothing but metal stops the ball.
  *   speed, size   how many times faster and bigger the ball gets
  *   wild          how much the screen goes along with it, 0..1

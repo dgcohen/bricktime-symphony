@@ -182,14 +182,13 @@ export class Lettering {
       .finished.then(() => host.remove(), () => {});
   }
 
-  /** The stack broke. The taller it was, the louder the cry. */
-  ohNo({ count }) {
+  /** The stack broke. The longer it was, the bigger the cry. */
+  broke({ count }) {
     this.cry?.host.remove();
     const host = this.make('headline');
     const grand = Math.min(1, (count - 1) / 4);
-    const wide = lerp(24, 52, grand) * (this.layer.clientWidth < 600 ? 1.35 : 1);
-    Object.assign(host.style, { width: `${wide}%`, right: '3%', bottom: '26%', height: `${lerp(6, 13, grand)}%` });
-    this.cry = new StretchWord(host, 'Oh no!', 1);
+    Object.assign(host.style, { width: '92%', left: '4%', bottom: '26%', height: `${lerp(5, 9, grand)}%` });
+    this.cry = new StretchWord(host, 'You broke your stack', 1);
     const drop = this.calm ? 'none' : 'translateY(70%) rotate(-5deg)';
     host.animate([
       { opacity: 0, transform: this.calm ? 'none' : 'scaleY(0.1)' },
@@ -216,7 +215,7 @@ export class Lettering {
     this.drawSuper(view.party, w, h, game.world, view.hot);
   }
 
-  /** "×7" beside the top of the stack, swaying along with it. */
+  /** "×7" beside the newest in the row, hopping along with it. */
   drawTimes({ settings, stack: { count }, world }, view, unit) {
     if (!settings.powers || !count) {
       this.times?.remove();
@@ -224,12 +223,12 @@ export class Lettering {
       return;
     }
     this.times ??= this.make('times');
-    const { x, y } = view.tower(count - 1);
+    const { x, y } = view.place(count - 1, count);
     this.times.textContent = `×${count}`;
     Object.assign(this.times.style, {
-      right: `${(world.w - x + 14) * unit}px`,
+      right: `${(world.w - x + 17) * unit}px`,
       bottom: `${y * unit}px`,
-      fontSize: `${Math.max(15, (13 + count * 2.8) * unit)}px`,
+      fontSize: `${Math.max(15, (13 + count * 1.5) * unit)}px`,
       fontStretch: `${lerp(75, 125, count / 6)}%`,
       color: `oklch(0.55 0.15 ${(count * 47) % 360})`,
     });

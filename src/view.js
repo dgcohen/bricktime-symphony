@@ -20,7 +20,9 @@ const GRAVITY = -9.8 * UNITS_PER_METRE;
 
 const HEAD = 26; // size of a character in the stack
 const DROP = 0.2; // seconds a new one takes to land
-const STEP = 22; // from one to the next: a little less, so that they touch
+const STEP = 24; // from one to the next: a little less, so that they touch
+// THE STACK HOPS in a slow wave that runs along the row, resting between hops.
+const HOP = { high: 5, rate: 2, lag: 0.6 }; // units, radians/second, radians from one to the next
 
 // THE ? BRICKS TREMBLE once in a while, like a phone on a table: each one every 20 to
 // 36 seconds, on a cycle of its own, so neighbours never fall into step.
@@ -89,9 +91,6 @@ export class View {
     this.dust = [];
     this.tossed = []; // smileys thrown in the air by a super ball
     this.landed = 9; // seconds since the stack last grew
-    this.high = 0; // how many are on it
-    this.sway = 0; // where it is in its swing, in radians
-    this.lean = 0; // how far each one tips, in radians
     this.solid = 1;
     this.hot = 0; // 1 while a super ball is on, fading to 0 as it ends
     this.fire = [];
@@ -191,54 +190,32 @@ export class View {
     }
   }
 
-  /** The stack grew by one, so its top lands with a bounce. */
+  /** The stack grew by one: the newest drops in from above. */
   grow() {
     this.landed = 0;
   }
 
   /**
-   * A TOWER THAT GETS LESS STABLE
-   *
-   * Each joint tips a little, and carries all those above it along. The characters
-   * themselves stay upright; only their places move. So the
-   * k-th one sits at the sum of all the tips below:
-   *     x_k = x_0 + STEP (sin a_1 + ... + sin a_k)
-   * The higher up, the more tips add up, so the top swings furthest. On top of that
-   *   - the tip itself grows with n², where n is the number of characters:
-   *     two stand almost still, six look sure to fall
-   *   - like a longer pendulum, a taller tower swings slower, by 1 / sqrt(n)
-   *   - each one follows the one below a little late, which makes it snake
+   * Where the k-th of `count` in the stack is: the first in the top right corner, the
+   * rest in a row to its left, above the bricks. Half of each sine wave is a hop and
+   * the other half a rest, and each one starts a little after its neighbour.
    */
-  tower(k, count = this.high) {
-    const t = this.landed - DROP;
-    // The newest falls onto the stack, height = H (1 - (t / T)²), and squashes it.
-    const drop = k === count - 1 && t < 0 && !this.calm ? 46 * (1 - (this.landed / DROP) ** 2) : 0;
-    const jolt = t > 0 && !this.calm ? Math.exp(-5 * t) : 0;
-    const tight = 1 - 0.2 * jolt * Math.cos(22 * t) + (this.calm ? 0 : 0.035 * Math.sin(this.time * 6));
-    let x = this.camera.right - 48;
-    for (let j = 1; j <= k; j++) {
-      const angle = this.calm ? 0 : this.lean * (1 + 1.2 * jolt)
-        * (Math.sin(this.sway - j * 0.42) + 0.25 * Math.sin(this.sway * 2.7 + j * 0.9));
-      x += STEP * Math.sin(angle);
-    }
-    return { x, y: HEAD / 2 + k * STEP * tight + drop };
+  place(k, count) {
+    const x = this.camera.right - 20 - k * STEP;
+    const y = this.camera.top - 21;
+    if (this.calm) return { x, y };
+    const falls = k === count - 1 ? 46 * Math.max(0, 1 - (this.landed / DROP) ** 2) : 0;
+    return { x, y: y + falls + HOP.high * Math.max(0, Math.sin(this.time * HOP.rate - k * HOP.lag)) };
   }
 
-  /**
-   * The wrong kind: the stack breaks and falls. It starts out as a falling tree
-   * does, turning about its foot, so the sideways speed is v = w h: the higher up,
-   * the faster. From there each one flies and bounces on its own.
-   */
+  /** The wrong kind: the row breaks, and each one tumbles down on its own. */
   topple({ family, count }, calm) {
     if (calm) return;
     for (let k = 0; k < count; k++) {
-      const { x, y } = this.tower(k, count);
-      const fast = 1.5 * y * (0.7 + 0.6 * Math.random());
       this.tossed.push({
-        family, x, y, vx: -20 - fast, vy: 30 + Math.random() * 110, size: HEAD, age: 0,
+        family, ...this.place(k, count), vx: -20 - Math.random() * 160, vy: Math.random() * 60, size: HEAD, age: 0,
       });
     }
-    this.high = this.lean = 0;
   }
 
   /** Throw smileys in the air from one or more places: [x, y, lean]. */
@@ -278,9 +255,6 @@ export class View {
     this.solid = arriving ? 0.3 : Math.min(1, this.solid + dt * 4);
     if (this.party && (this.party.age += dt) > INTRO && !this.hot) this.party = null;
     this.landed += dt;
-    // Taller is slower but wider: see tower().
-    this.sway += (9 / Math.sqrt(Math.max(1, this.high))) * dt;
-    this.lean = lerp(0.0075 * this.high ** 2, this.lean, decay(4, dt));
     const wide = this.camera.right;
     for (const s of this.tossed) {
       s.age += dt;
@@ -366,13 +340,12 @@ export class View {
     }
   }
 
-  /** The characters hit in a row, piled up on the floor at the right. */
+  /** The characters hit in a row, in a row at the top right. */
   drawStack({ stack: { family, count } }, drawSprite) {
-    this.high = count;
     if (!count) return; // nothing piled up yet, and so no family to draw
     const icon = spriteFor(family, 0, 1);
     for (let k = 0; k < count; k++) {
-      const { x, y } = this.tower(k);
+      const { x, y } = this.place(k, count);
       drawSprite(icon, x, y, HEAD);
     }
   }
