@@ -1,6 +1,6 @@
 // Wires the pieces together: input -> game -> picture, sound and dialogs.
 import './style.css';
-import { PADDLE_KEY_SPEED, STEP, phraseFor } from './config.js';
+import { PADDLE_KEY_SPEED, STEP } from './config.js';
 import { City } from './city.js';
 import { Dream } from './dream.js';
 import { Game } from './game.js';
@@ -8,6 +8,7 @@ import { clamp } from './math.js';
 import { Lettering } from './lettering.js';
 import { keyOf, lift } from './harmony.js';
 import { createMusic, fileFor } from './music.js';
+import { phraseFor, taunt } from './phrases.js';
 import { createSound } from './sound.js';
 import { buildLock, buildSettings, hideDialog, loadSettings, showDialog, showStatus, stretchTitle } from './ui.js';
 import { View } from './view.js';
@@ -267,7 +268,7 @@ function frame(now) {
     if (event.type === 'spent') view.topple(event, calm);
     if (event.type === 'toppled') {
       view.topple(event, calm);
-      if (!demo) lettering.broke(event);
+      if (!demo) lettering.broke(event, taunt());
     }
     if (event.type === 'super') view.celebrate(event, calm);
     if (event.type === 'cleared') {

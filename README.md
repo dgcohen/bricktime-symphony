@@ -71,7 +71,7 @@ When the last brick breaks, the next level starts at once around the moving ball
 
 ## The stack and power ups
 
-Bricks marked **?** hide a visitor. The pattern on the brick tells you the season, so it is always one of two. The visitors you hit line up at the top right, hopping in a slow wave, as long as they are all of **the same family**. A different one breaks the stack and starts a new one. Each is worth more the longer the stack.
+Bricks marked **?** hide a visitor. The pattern on the brick tells you the season, so it is always one of two. The visitors you hit line up at the top right, hopping in a slow wave, as long as they are all of **the same family**. A different one breaks the stack, earns you an insult (`TAUNTS` in `src/phrases.js`) and starts a new one. Each is worth more the longer the stack.
 
 - **3 of the same: power up.** For 8 seconds the ball is bigger, glows like a lava lamp, trails fire and sparks and flies more than twice as fast. Visitors pay double, and it breaks stone at a touch, and bounces off a solid floor, so it cannot be lost. Wrong visitors do not knock the stack down while it lasts.
 - **6 of the same: super power up.** For 12 seconds it is bigger and faster still, and slices through everything except metal.
@@ -146,6 +146,7 @@ MIDI channel 1 is bass, 2 pads, 3 melody, 4 arpeggio, 10 drums; other channels r
 | `src/cracks.js` | Cracks that fork and spread through stone bricks |
 | `src/city.js` | The random pixel city in the background |
 | `src/dream.js` | The spinning bonus world behind a power up; add your own to `SCENES` |
+| `src/phrases.js` | Everything nice and nasty the game says |
 | `src/lettering.js` | Points, counts and headlines in stretching letters |
 | `src/seasons.js` | The colours of the ? bricks; the shader draws their patterns |
 | `src/landmarks.js` | Fifty-one landmarks, as pixel drawings |

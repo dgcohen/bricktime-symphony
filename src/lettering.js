@@ -183,12 +183,13 @@ export class Lettering {
   }
 
   /** The stack broke. The longer it was, the bigger the cry. */
-  broke({ count }) {
+  broke({ count }, words) {
     this.cry?.host.remove();
     const host = this.make('headline');
     const grand = Math.min(1, (count - 1) / 4);
-    Object.assign(host.style, { width: '92%', left: '4%', bottom: '26%', height: `${lerp(5, 9, grand)}%` });
-    this.cry = new StretchWord(host, 'You broke your stack', 1);
+    const wide = Math.min(92, 24 + words.length * 5); // so that a short word is not all width
+    Object.assign(host.style, { width: `${wide}%`, left: `${50 - wide / 2}%`, bottom: '26%', height: `${lerp(5, 9, grand)}%` });
+    this.cry = new StretchWord(host, words, 1);
     const drop = this.calm ? 'none' : 'translateY(70%) rotate(-5deg)';
     host.animate([
       { opacity: 0, transform: this.calm ? 'none' : 'scaleY(0.1)' },

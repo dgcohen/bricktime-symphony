@@ -1,7 +1,8 @@
 // Everything around the drawing: status line, option sliders, dialogs.
-import { CHOICES, SLIDERS, TOUCH, defaultSettings, phraseFor } from './config.js';
+import { CHOICES, SLIDERS, TOUCH, defaultSettings } from './config.js';
 import { StretchWord } from './lettering.js';
 import { LEVELS } from './levels.js';
+import { phraseFor } from './phrases.js';
 
 const $ = (id) => document.getElementById(id);
 
