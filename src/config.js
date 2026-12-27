@@ -88,7 +88,7 @@ export const SLIDERS = {
   textureStrength: { label: 'Texture strength', min: 0, max: 100, step: 5, value: 25, unit: '%' },
   backdrop: { label: 'Background dots', min: 0, max: 40, step: 2, value: 10, unit: '%' },
   city: { label: 'City strength', min: 0, max: 100, step: 5, value: 100, unit: '%' },
-  breeze: { label: 'Breeze', min: 0, max: 100, step: 5, value: 40, unit: '%' },
+  breeze: { label: 'Breeze', min: 0, max: 100, step: 5, value: 0, unit: '%' },
   breezeSpeed: { label: 'Breeze speed', min: 0.2, max: 3, step: 0.1, value: 1, unit: 'x' },
   textureSize: { label: 'Texture size', min: 1, max: 6, step: 1, value: 1 },
   volume: { label: 'Volume', min: 0, max: 100, step: 5, value: 60, unit: '%', group: 'sound' },

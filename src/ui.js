@@ -33,7 +33,8 @@ const PAST_TOUCH = { ...PAST, paddleW: [120, 90], paddleH: [10], ballR: [8, 6] }
 
 export function loadSettings() {
   const settings = startingSettings();
-  let saved = store.get('settings.v4');
+  let saved = store.get('settings.v5');
+  if (!saved && (saved = store.get('settings.v4')) && saved.breeze === 40) delete saved.breeze;
   if (!saved && (saved = store.get('settings.v3'))) {
     for (const [key, past] of Object.entries(touch() ? PAST_TOUCH : PAST)) {
       if (past.includes(saved[key])) delete saved[key];
@@ -96,7 +97,7 @@ export function buildSettings(settings, { onOpen, onClose, onSound }) {
   };
   const set = (changes) => {
     Object.assign(settings, changes);
-    store.set('settings.v4', settings);
+    store.set('settings.v5', settings);
     show();
   };
 
